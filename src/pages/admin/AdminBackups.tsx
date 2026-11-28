@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Archive, CalendarClock, CloudDownload, DatabaseBackup, HardDriveDownload, Images, Info, ShieldCheck, Trash2, Users } from 'lucide-react'
+import { Archive, CalendarClock, CloudDownload, Code2, DatabaseBackup, HardDriveDownload, Images, Info, ShieldCheck, Trash2, Users } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
@@ -89,11 +89,12 @@ export default function AdminBackups() {
       </section>
 
       {/* what is inside */}
-      <section className="card grid gap-3 p-4 sm:grid-cols-3">
+      <section className="card grid gap-4 p-4 sm:grid-cols-2">
         {[
           [<CalendarClock key="a" className="size-5" />, t('bkAuto'), t('bkAutoHint')],
           [<Users key="b" className="size-5" />, t('bkWhatData'), t('bkWhatDataHint')],
-          [<Images key="c" className="size-5" />, t('bkWhatFiles'), t('bkWhatFilesHint')]
+          [<Images key="c" className="size-5" />, t('bkWhatFiles'), t('bkWhatFilesHint')],
+          [<Code2 key="d" className="size-5" />, t('bkWhatCode'), t('bkWhatCodeHint')]
         ].map(([icon, title, hint], i) => (
           <div key={i} className="flex gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl surface-2">{icon}</span>
