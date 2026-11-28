@@ -22,13 +22,27 @@ function newer(a: string, b: string) {
 interface InstallSourcePlugin { get(): Promise<{ installer: string | null }> }
 const InstallSource = registerPlugin<InstallSourcePlugin>('InstallSource')
 
-type Update = { version: string | null; via: 'play' | 'apk' }
+export type Update = { version: string | null; via: 'play' | 'apk' }
+
+/** Where this copy of the app came from: Google Play, a direct APK download (GitHub), or the website */
+export async function installSource(): Promise<'play' | 'apk' | 'web'> {
+  if (Capacitor.getPlatform() !== 'android') return 'web'
+  const installer = await InstallSource.get().then(r => r.installer, () => null)
+  return installer === 'com.android.vending' ? 'play' : 'apk'
+}
+
+/** Take the member to the update: Google Play for Play installs, the newest APK otherwise */
+export function openUpdate(u: Update) {
+  return u.via === 'play'
+    ? AppUpdate.openAppStore().catch(() => {})
+    : Browser.open({ url: ANDROID_APK_URL }).catch(() => { window.open(ANDROID_APK_URL, '_blank') })
+}
 
 /** Is a newer version waiting, and where should this member get it?
  *  - installed from Google Play  → ask Google Play (in-app updates); the button opens our Play page
  *  - installed from the APK      → compare with the latest published release; the button downloads the new APK
  *    (an APK install can't be updated through Play, and Play may not have the new version yet) */
-async function availableUpdate(): Promise<Update | null> {
+export async function availableUpdate(): Promise<Update | null> {
   const current = (await App.getInfo()).version
   const installer = await InstallSource.get().then(r => r.installer, () => null)
   if (installer === 'com.android.vending') {
@@ -74,9 +88,7 @@ export default function UpdateBanner() {
   if (!update) return null
   const dismiss = () => { try { sessionStorage.setItem(DISMISS_KEY, update.version ?? update.via) } catch { /* ignore */ } setUpdate(null) }
   dismissRef.current = dismiss
-  const open = () => update.via === 'play'
-    ? AppUpdate.openAppStore().catch(() => {})
-    : Browser.open({ url: ANDROID_APK_URL }).catch(() => { window.open(ANDROID_APK_URL, '_blank') })
+  const open = () => openUpdate(update)
   return (
     <div className="fixed inset-0 z-[70] grid place-items-center p-6" role="alertdialog" aria-modal="true" aria-labelledby="update-title">
       <div className="fade-in absolute inset-0 bg-[var(--scrim)] backdrop-blur-[2px]" onClick={dismiss} />
