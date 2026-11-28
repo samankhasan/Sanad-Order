@@ -27,12 +27,24 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # to publish the ready-to-upload website zip used by the nightly backup
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
+      # Ready-to-upload copy of the website (same files as GitHub Pages). The nightly backup puts it in the
+      # backup zip so the site can be put on any server. A pre-release, so it never becomes "latest"
+      # (the Android APK link and the in-app update check use the latest release).
+      - name: Publish website zip for backups
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          (cd dist && zip -qr ../sanad-website.zip .)
+          gh release view web-latest >/dev/null 2>&1 || gh release create web-latest --prerelease --latest=false \
+            --title "Website files (latest build)" --notes "Ready-to-upload website files of the latest build. Used by the nightly backup — not an app release."
+          gh release upload web-latest sanad-website.zip --clobber
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy:
