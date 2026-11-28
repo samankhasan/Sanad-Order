@@ -207,15 +207,17 @@ export default function OrderDetail() {
           const pm = methods?.find(m => m.code === (order.payment_method ?? 'cash'))
           const paid = order.payment_status === 'paid'
           return (
-            <section className="card flex items-center gap-3 p-4">
-              <PaymentLogo method={pm ?? { code: 'cash', logo_url: null, name_en: 'Cash' }} className="size-11 shrink-0" />
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold text-2">{t('paymentMethod')}</p>
-                <p className="truncate text-sm font-extrabold">{paymentName(pm, lang) || t('payCashHint')}</p>
+            <section className="card p-4">
+              <div className="flex items-center gap-3">
+                <PaymentLogo method={pm ?? { code: 'cash', logo_url: null, name_en: 'Cash' }} className="size-11 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-semibold text-2">{t('paymentMethod')}</p>
+                  <p className="truncate text-sm font-extrabold">{paymentName(pm, lang) || t('payCashHint')}</p>
+                </div>
+                <span className={cn('chip shrink-0', paid ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300')}>{paid ? t('paid') : t('unpaid')}</span>
               </div>
-              <span className={cn('chip shrink-0', paid ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300')}>{paid ? t('paid') : t('unpaid')}</span>
               {isAdmin && (
-                <button disabled={!!busy} onClick={() => setPaid(!paid)} className="no-print btn btn-ghost min-h-10 shrink-0 px-3 text-xs">{busy === 'pay' ? <Spinner className="size-4" /> : paid ? t('markUnpaid') : t('markPaid')}</button>
+                <button disabled={!!busy} onClick={() => setPaid(!paid)} className="no-print btn btn-ghost mt-3 min-h-11 w-full text-sm">{busy === 'pay' ? <Spinner className="size-4" /> : paid ? t('markUnpaid') : t('markPaid')}</button>
               )}
             </section>
           )

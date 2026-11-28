@@ -51,7 +51,7 @@ export default function AdminNotify() {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
       <section className="card space-y-4 p-5">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold">{t('sendNotification')}</h2>
