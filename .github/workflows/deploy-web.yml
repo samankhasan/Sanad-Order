@@ -47,6 +47,9 @@ jobs:
           gh release upload web-latest sanad-website.zip --clobber
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
+      # the same build for the company's own server (app.sanadcompany.com)
+      - uses: actions/upload-artifact@v4
+        with: { name: website, path: dist, include-hidden-files: true, retention-days: 3 }
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -56,3 +59,34 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Upload the same website to the company's own hosting (cPanel FTP account limited to app.sanadcompany.com).
+  # Needs repository secrets FTP_SERVER, FTP_USERNAME, FTP_PASSWORD; skipped when they are not set.
+  own-server:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      HAS_FTP: ${{ secrets.FTP_SERVER != '' && secrets.FTP_USERNAME != '' && secrets.FTP_PASSWORD != '' }}
+    steps:
+      - if: env.HAS_FTP == 'true'
+        uses: actions/download-artifact@v4
+        with: { name: website, path: dist }
+      - if: env.HAS_FTP == 'true'
+        name: Upload to app.sanadcompany.com
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          local-dir: ./dist/
+          server-dir: ./
+          log-level: standard
+      - if: env.HAS_FTP == 'true'
+        name: Check the site answers
+        run: |
+          for u in https://app.sanadcompany.com/ http://app.sanadcompany.com/; do
+            echo "$u → $(curl -s -o /dev/null -w '%{http_code} (%{ssl_verify_result})' --max-time 20 "$u" || echo unreachable)"
+          done
+          curl -s --max-time 20 http://app.sanadcompany.com/ | grep -o '<title>[^<]*</title>' || true
+
