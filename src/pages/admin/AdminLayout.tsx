@@ -28,7 +28,8 @@ export default function AdminLayout() {
     { to: '/admin/banners', label: t('ads') },
     { to: '/admin/notify', label: t('notifications') },
     { to: '/admin/activity', label: t('navActivity') },
-    { to: '/admin/errors', label: t('navErrors'), badge: openErrors }
+    { to: '/admin/errors', label: t('navErrors'), badge: openErrors },
+    { to: '/admin/backups', label: t('navBackups') }
   ]
   // operators only add products and members
   // operators: receive orders, answer messages, add products and members

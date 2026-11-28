@@ -45,6 +45,7 @@ const AdminPayments = lazy(() => import('./pages/admin/AdminPayments'))
 const AdminReports = lazy(() => import('./pages/admin/AdminReports'))
 const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'))
 const AdminErrors = lazy(() => import('./pages/admin/AdminErrors'))
+const AdminBackups = lazy(() => import('./pages/admin/AdminBackups'))
 
 function Splash() {
   return (
@@ -143,6 +144,7 @@ export default function App() {
               <Route path="reports" element={<AdminOnly><AdminReports /></AdminOnly>} />
               <Route path="activity" element={<AdminOnly><AdminActivity /></AdminOnly>} />
               <Route path="errors" element={<AdminOnly><AdminErrors /></AdminOnly>} />
+              <Route path="backups" element={<AdminOnly><AdminBackups /></AdminOnly>} />
               <Route path="categories" element={<AdminOnly><AdminCategories /></AdminOnly>} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
