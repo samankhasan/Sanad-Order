@@ -42,7 +42,7 @@ export default function AdminLayout() {
           <h1 className="text-xl font-extrabold">{isAdmin ? t('admin') : t('role_operator')}</h1>
           <span className="h-1.5 w-10 rounded-full sanad-stripe" />
         </div>
-        <nav className="no-scrollbar -mx-[var(--gutter)] flex gap-2 overflow-x-auto px-[var(--gutter)]">
+        <nav className="no-scrollbar -mx-[var(--gutter)] flex gap-2 overflow-x-auto px-[var(--gutter)] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
           {tabs.map(tab => (
             <NavLink key={tab.to} to={tab.to} end={tab.end}
               replace className={({ isActive }) => cn('filter-chip', isActive && '!border-transparent !bg-[var(--primary)] !text-[var(--on-primary)]')}>
