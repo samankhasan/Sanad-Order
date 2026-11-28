@@ -4,6 +4,9 @@ export const SUPPORT_PHONES = [
   { e164: '9647514446665', display: '+964 751 444 6665' }
 ] as const
 
+/** Orders: customers' "Message us on WhatsApp" goes straight to this number */
+export const ORDER_WHATSAPP = { e164: '9647508418593', display: '+964 750 841 8593' } as const
+
 export const whatsappLink = (e164: string, text?: string) =>
   `https://wa.me/${e164}${text ? `?text=${encodeURIComponent(text)}` : ''}`
 

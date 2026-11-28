@@ -10,10 +10,10 @@ import { supabase } from '../lib/supabase'
 import { notify } from '../lib/push'
 import { ErrorBox, PageHeader, Skeleton, Spinner, StatusBadge } from '../components/ui'
 import { assetUrl, cn, dateTime, money } from '../lib/format'
-import { SUPPORT_PHONES } from '../lib/contact'
+import { ORDER_WHATSAPP, SUPPORT_PHONES, whatsappLink } from '../lib/contact'
 import DeliveryCard from '../components/address/DeliveryCard'
 import PaymentLogo, { paymentName } from '../components/PaymentLogo'
-import { usePaymentMethods } from '../lib/data'
+import { mapsLink, usePaymentMethods } from '../lib/data'
 import { ORDER_FLOW, type Order, type OrderItem, type OrderStatus, type Product } from '../lib/types'
 
 export default function OrderDetail() {
@@ -80,20 +80,33 @@ export default function OrderDetail() {
     nav('/cart')
   }
 
+  /** Customer → a WhatsApp message to Sanad (order number, items, delivery location, total) ready to send.
+   *  Staff → a WhatsApp chat with the customer about this order. */
   function whatsapp() {
     if (!order || !items) return
-    const lines = [
+    const d = order.delivery
+    const pay = methods?.find(m => m.code === (order.payment_method ?? 'cash'))
+    const forCompany = !isAdmin || order.user_id === session?.user.id
+    const who = d?.name || order.profiles?.full_name || order.profiles?.shop_name || ''
+    const tel = String(d?.phone || order.profiles?.phone || '').replace(/\D/g, '')
+    const where = d ? [d.label, placeLabel(d.city, lang), d.details].filter(Boolean).join(' — ') : [placeLabel(order.profiles?.city, lang), order.profiles?.address].filter(Boolean).join(' — ')
+    const lines: (string | null)[] = [
+      forCompany ? t('waOrderGreeting') : null,
       `*Sanad Order #${order.order_no}*`,
-      order.profiles?.full_name || order.profiles?.shop_name || '',
-      [placeLabel(order.profiles?.city, lang), order.profiles?.address].filter(Boolean).join(' — '),
+      `🗓 ${dateTime(order.created_at, lang)}`,
+      who || tel ? `👤 ${[who, tel && `+${tel}`].filter(Boolean).join(' · ')}` : null,
+      where ? `📍 ${where}` : null,
+      d?.lat != null && d?.lng != null ? `🗺 ${mapsLink(d.lat, d.lng)}` : null,
       '',
       ...items.map(i => `• ${i.product_name}${i.size ? ` (${i.size})` : ''} × ${i.quantity} = ${money(i.line_total, lang)}`),
       '',
-      `${t('total')}: ${money(order.total, lang)}`,
-      order.note ? `📝 ${order.note}` : ''
-    ].filter(l => l !== undefined)
-    const phone = isAdmin ? (order.profiles?.phone || '').replace(/\D/g, '') : ''
-    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank')
+      `💰 ${t('total')}: *${money(order.total, lang)}*`,
+      pay ? `💳 ${paymentName(pay, lang)}` : null,
+      `📦 ${t(`status_${order.status}` as const)}`,
+      order.note ? `📝 ${order.note}` : null
+    ]
+    const to = forCompany ? ORDER_WHATSAPP.e164 : (d?.phone || order.profiles?.phone || '').replace(/\D/g, '')
+    window.open(whatsappLink(to, lines.filter(l => l !== null).join('\n')), '_blank', 'noopener')
   }
 
   if (error) return <><PageHeader title={t('order')} back /><ErrorBox message={error} onRetry={load} /></>
@@ -241,8 +254,8 @@ export default function OrderDetail() {
         )}
 
         <div className="no-print grid grid-cols-2 gap-2">
-          <button onClick={whatsapp} className="btn bg-[#25D366] text-white"><MessageCircle className="size-5" />{t('shareWhatsapp')}</button>
-          {order.user_id === session?.user.id && <button onClick={reorder} className="btn btn-ghost"><RotateCcw className="size-5" />{t('reorder')}</button>}
+          <button onClick={whatsapp} className="btn col-span-2 min-h-14 bg-[#25D366] text-white"><MessageCircle className="size-5 shrink-0" /><span className="truncate">{isAdmin && order.user_id !== session?.user.id ? t('waToCustomer') : t('waMessageUs')}</span></button>
+          {order.user_id === session?.user.id && <button onClick={reorder} className="btn btn-ghost col-span-2"><RotateCcw className="size-5" />{t('reorder')}</button>}
           {order.user_id === session?.user.id && order.status === 'pending' && (
             <button disabled={!!busy} onClick={cancel} className="btn btn-danger col-span-2">{busy === 'cancel' && <Spinner className="size-4" />}{t('cancelOrder')}</button>
           )}
