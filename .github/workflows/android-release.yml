@@ -22,6 +22,8 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - name: Check signing secrets
         env:
@@ -39,6 +41,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap add android
+      # Google Play's automatic protection needs Android 7.0+ (SDK 24); Capacitor's default is 23
+      - run: sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle && grep minSdkVersion android/variables.gradle
       - name: Firebase, icons, edge-to-edge
         run: |
           cp firebase/google-services.json android/app/
@@ -86,6 +90,19 @@ jobs:
           path: |
             out/SanadOrder-*.aab
             out/SanadOrder-*.apk
+      # Google Play: upload the signed AAB and send it for review automatically.
+      # Needs the secret PLAY_SERVICE_ACCOUNT_JSON (a Play Console service account); skipped without it.
+      # Track = repository variable PLAY_TRACK (e.g. alpha = closed testing, production); default alpha.
+      - name: Upload to Google Play
+        if: env.HAS_PLAY == 'true'
+        uses: r0adkll/upload-google-play@v1.1.3
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.sanadcompany.sanadorder
+          releaseFiles: out/SanadOrder-${{ env.VN }}-${{ env.VC }}.aab
+          track: ${{ vars.PLAY_TRACK || 'alpha' }}
+          status: completed
+          releaseName: ${{ env.VN }} (${{ env.VC }})
       # Public direct-download link (no GitHub login, no zip):
       # https://github.com/samankhasan/Sanad-Order/releases/latest/download/SanadOrder.apk
       - name: Publish GitHub Release with the signed APK
