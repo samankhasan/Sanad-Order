@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { AtSign, Download, Eye, EyeOff, Gift, Globe, Home, Layers, Lock, LogIn, Mail, PackageCheck, Phone, ShieldCheck, Truck, UserPlus, UserRound } from 'lucide-react'
+import { AtSign, ChevronDown, Download, Eye, EyeOff, Gift, Globe, Home, Layers, Lock, LogIn, Mail, PackageCheck, Phone, Truck, UserPlus, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { usePrefs } from '../context/PrefsContext'
 import { useToast } from '../context/ToastContext'
@@ -173,32 +173,27 @@ export default function Login() {
 
       {/* ===== Form side ===== */}
       <main className="flex min-h-dvh flex-col">
-        {/* phones & tablets: compact brand header */}
-        <header className="relative overflow-hidden bg-ink px-g pb-12 pt-[calc(var(--sat)+12px)] text-white lg:hidden">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 sanad-stripe" />
-          <div className="pointer-events-none absolute -end-20 -top-24 size-72 rounded-full bg-[radial-gradient(closest-side,rgba(2,132,214,.35),transparent)]" />
-          <div className="relative mx-auto flex max-w-md items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white p-1.5 shadow-lg"><img src={assetUrl('brands/sanad-mark.png')} alt="Sanad" className="size-full object-contain" /></span>
-              <div className="min-w-0">
-                <p className="truncate text-lg font-black leading-tight">Sanad Order</p>
-                <p className="truncate text-xs text-white/65">{t('tagline')}</p>
-              </div>
-            </div>
-            <LangSwitch dark />
+        {/* phones & tablets: a solid strip behind the status bar so nothing scrolls under the clock */}
+        <div className="fixed inset-x-0 top-0 z-30 h-[var(--sat)] bg-[var(--bg)] lg:hidden" aria-hidden />
+        <header className="px-g pt-[calc(var(--sat)+10px)] lg:hidden">
+          <div className="mx-auto flex max-w-[440px] justify-end"><LangSwitch /></div>
+          <div className="mx-auto mt-2 flex max-w-[440px] flex-col items-center text-center">
+            <span className="grid size-[72px] place-items-center rounded-[22px] bg-white p-2 shadow-lg shadow-black/5 ring-1 ring-black/5"><img src={assetUrl('brands/sanad-mark.png')} alt="Sanad" className="size-full object-contain" /></span>
+            <p className="mt-3 text-[22px] font-black tracking-tight">Sanad Order</p>
+            <p className="mt-0.5 text-[13px] text-2">{t('tagline')}</p>
           </div>
         </header>
 
-        <div className="relative -mt-7 flex flex-1 flex-col rounded-t-[28px] bg-[var(--bg)] px-g pb-[calc(var(--sab)+20px)] pt-7 lg:mt-0 lg:rounded-none lg:px-10 lg:pt-8">
+        <div className="relative flex flex-1 flex-col px-g pb-[calc(var(--sab)+20px)] pt-6 lg:px-10 lg:pt-8">
           <div className="mx-auto hidden w-full max-w-[440px] justify-end lg:flex"><LangSwitch /></div>
 
           <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col md:justify-center">
             <div className="rise">
-              <h1 className="text-[26px] font-black leading-tight tracking-tight sm:text-3xl">{mode === 'in' ? t('authWelcome') : t('authJoin')}</h1>
-              <p className="mt-1.5 text-sm leading-6 text-2">{mode === 'in' ? t('authWelcomeHint') : t('authJoinHint')}</p>
+              <h1 className="text-xl font-black leading-tight tracking-tight lg:text-3xl">{mode === 'in' ? t('authWelcome') : t('authJoin')}</h1>
+              <p className="mt-1 text-[13px] leading-6 text-2 lg:text-sm">{mode === 'in' ? t('authWelcomeHint') : t('authJoinHint')}</p>
             </div>
 
-            <div className="mt-6 grid grid-cols-2 gap-1 rounded-2xl surface-2 p-1" role="tablist" aria-label={t('signIn')}>
+            <div className="mt-5 grid grid-cols-2 gap-1 rounded-2xl surface-2 p-1" role="tablist" aria-label={t('signIn')}>
               {(['in', 'up'] as const).map(m => (
                 <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setPwIssue(null) }}
                   className={cn('min-h-11 rounded-xl text-sm font-bold transition', mode === m ? 'surface shadow-sm' : 'text-2 hover:text-[var(--text)]')}>
@@ -271,8 +266,8 @@ export default function Login() {
               </div>
 
               {mode === 'up' && (
-                <fieldset className="space-y-3 rounded-2xl border border-theme p-4">
-                  <legend className="px-1 text-[13px] font-bold">{t('address')}</legend>
+                <div className="space-y-3">
+                  <p className="text-[13px] font-bold">{t('address')}</p>
                   <CitySelect required withIcon value={f.city} onChange={city => setF({ ...f, city })} />
                   {f.city && (
                     <span className="relative block">
@@ -281,14 +276,13 @@ export default function Login() {
                         value={f.address} onChange={set('address')} autoComplete="street-address" />
                     </span>
                   )}
-                </fieldset>
+                </div>
               )}
 
               <button disabled={busy} className="btn btn-primary min-h-[54px] w-full text-base shadow-lg shadow-black/10">
                 {busy ? <Spinner /> : mode === 'in' ? <LogIn className="size-5 rtl:-scale-x-100" /> : <UserPlus className="size-5" />}
                 {mode === 'in' ? t('signIn') : t('signUp')}
               </button>
-              {mode === 'in' && <p className="flex items-center justify-center gap-1.5 text-center text-xs font-semibold text-2"><ShieldCheck className="size-4 shrink-0 text-emerald-600" />{t('staySignedIn')}</p>}
             </form>
 
             <p className="mt-6 text-center text-sm text-2">
@@ -329,18 +323,17 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
-/** Kurdish · Arabic · English switch (one tap, always visible) */
-function LangSwitch({ dark }: { dark?: boolean }) {
+/** Compact language menu (native select: works with one tap on every phone and screen reader) */
+function LangSwitch() {
   const { lang, setLang } = usePrefs()
   return (
-    <div className={cn('flex shrink-0 items-center gap-0.5 rounded-xl p-1 text-xs font-bold', dark ? 'bg-white/10 ring-1 ring-white/15' : 'surface-2')} role="group" aria-label="Language">
-      <Globe className={cn('mx-1 size-4', dark ? 'text-white/70' : 'text-2')} />
-      {LANGS.map(l => (
-        <button key={l.code} type="button" onClick={() => setLang(l.code)} aria-pressed={lang === l.code} lang={l.code}
-          className={cn('min-h-9 rounded-lg px-2.5 transition', lang === l.code ? (dark ? 'bg-white text-ink' : 'surface shadow-sm') : (dark ? 'text-white/75 hover:text-white' : 'text-2 hover:text-[var(--text)]'))}>
-          {l.code === 'ku' ? 'کوردی' : l.code === 'ar' ? 'عربي' : 'EN'}
-        </button>
-      ))}
-    </div>
+    <label className="relative inline-flex h-10 items-center gap-1.5 rounded-full border border-theme surface ps-3 pe-8 text-[13px] font-bold shadow-sm">
+      <Globe className="size-4 text-2" />
+      <span>{lang === 'ku' ? 'کوردی' : lang === 'ar' ? 'العربية' : 'English'}</span>
+      <ChevronDown className="pointer-events-none absolute end-2.5 size-4 text-2" />
+      <select value={lang} onChange={e => setLang(e.target.value as typeof lang)} aria-label="Language" className="absolute inset-0 cursor-pointer opacity-0">
+        {LANGS.map(l => <option key={l.code} value={l.code}>{l.code === 'ku' ? 'کوردی' : l.code === 'ar' ? 'العربية' : 'English'}</option>)}
+      </select>
+    </label>
   )
 }
