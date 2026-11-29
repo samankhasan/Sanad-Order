@@ -25,6 +25,7 @@ import AboutUs from './pages/account/AboutUs'
 import Careers from './pages/account/Careers'
 import InstallApp from './pages/account/InstallApp'
 import Addresses from './pages/account/Addresses'
+const Tutorials = lazy(() => import('./pages/account/Tutorials'))
 import Notifications from './pages/Notifications'
 import Support from './pages/Support'
 const Delivery = lazy(() => import('./pages/Delivery'))
@@ -145,6 +146,7 @@ export default function App() {
             <Route path="account/careers" element={<Careers />} />
             <Route path="account/install" element={<InstallApp />} />
             <Route path="account/addresses" element={<Addresses />} />
+            <Route path="account/tutorials" element={<Tutorials />} />
             <Route path="profile" element={<Navigate to="/account" replace />} />
             <Route path="notifications" element={<Notifications />} />
             <Route path="support" element={<Support />} />

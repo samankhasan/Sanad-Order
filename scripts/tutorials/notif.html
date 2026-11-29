@@ -1,0 +1,98 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=390,initial-scale=1">
+<style>
+  @font-face { font-family: Kufi; src: url(kufi-ar.woff2) format('woff2'); font-weight: 100 900; unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200E, U+2066-2069; }
+  @font-face { font-family: Kufi; src: url(kufi-lat.woff2) format('woff2'); font-weight: 100 900; unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 390px; height: 844px; overflow: hidden; font-family: Kufi, system-ui, sans-serif; background: #f6f7fb; }
+  .scene { position: absolute; inset: 0; opacity: 0; transition: opacity .45s; }
+  .scene.on { opacity: 1; }
+  .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .dim { position: absolute; inset: 0; background: rgba(2,6,23,.45); }
+  .cap { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 50; background: rgba(11,18,32,.93); color: #fff; border-radius: 20px; padding: 14px 16px;
+         display: flex; gap: 12px; align-items: center; box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+  .cap b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: #e10e19; font-size: 17px; }
+  .cap span { font-size: 16px; font-weight: 800; line-height: 1.5; }
+  .tag { position: absolute; bottom: 96px; left: 50%; transform: translateX(-50%); z-index: 50; padding: 6px 14px; border-radius: 999px; font-weight: 900; font-size: 13px; color: #fff; }
+  .tag.android { background: #16a34a; } .tag.ios { background: #111827; }
+  .tap { position: absolute; z-index: 60; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(225,14,25,.35); border: 3px solid #e10e19; opacity: 0; }
+  .tap.go { animation: tap .8s ease-out forwards; } @keyframes tap { 0% { transform: scale(.4); opacity: 1 } 100% { transform: scale(1.5); opacity: 0 } }
+  /* Android permission dialog */
+  .adlg { position: absolute; left: 24px; right: 24px; top: 300px; background: #fff; border-radius: 28px; padding: 24px 22px 14px; direction: ltr; font-family: Roboto, system-ui, sans-serif; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .adlg img { width: 34px; height: 34px; display: block; margin: 0 auto 14px; border-radius: 8px; }
+  .adlg p { text-align: center; font-size: 17px; color: #1f2937; line-height: 1.45; }
+  .adlg .btns { margin-top: 18px; display: grid; gap: 4px; } .adlg .btns div { text-align: center; padding: 12px; border-radius: 999px; font-weight: 600; color: #1d4ed8; font-size: 15px; }
+  .adlg .btns .allow { background: #dbeafe; }
+  /* iOS */
+  .safari { position: absolute; inset: 0; background: #fff; }
+  .safari .url { position: absolute; left: 12px; right: 12px; bottom: 74px; height: 46px; border-radius: 14px; background: #eef0f3; display: flex; align-items: center; justify-content: center; font: 600 15px -apple-system, system-ui; color: #111; direction: ltr; }
+  .safari .bar { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; background: #f7f7f8; border-top: 1px solid #ddd; display: flex; justify-content: space-around; align-items: center; color: #0a84ff; font-size: 24px; direction: ltr; }
+  .safari .page { position: absolute; left: 0; right: 0; top: 0; bottom: 130px; overflow: hidden; }
+  .safari .page img { width: 100%; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #f2f2f7; border-radius: 16px 16px 0 0; padding: 14px 14px 30px; direction: ltr; font-family: -apple-system, system-ui, sans-serif; box-shadow: 0 -10px 30px rgba(0,0,0,.2); }
+  .sheet .row { background: #fff; padding: 15px 16px; font-size: 16px; color: #111; display: flex; justify-content: space-between; border-bottom: 1px solid #e5e5ea; }
+  .sheet .grp { border-radius: 12px; overflow: hidden; margin-top: 12px; }
+  .sheet .hl { background: #e0edff; font-weight: 700; }
+  .home { position: absolute; inset: 0; background: linear-gradient(160deg, #1e3a8a, #7c3aed 60%, #db2777); }
+  .apps { position: absolute; top: 120px; left: 22px; right: 22px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px 14px; direction: ltr; }
+  .app { text-align: center; color: #fff; font: 500 11px -apple-system, system-ui; } .app i { display: block; width: 62px; height: 62px; margin: 0 auto 6px; border-radius: 15px; background: rgba(255,255,255,.25); }
+  .app img { display: block; width: 62px; height: 62px; margin: 0 auto 6px; border-radius: 15px; background: #fff; }
+  .idlg { position: absolute; left: 42px; right: 42px; top: 320px; background: rgba(242,242,247,.97); border-radius: 14px; direction: ltr; font-family: -apple-system, system-ui, sans-serif; text-align: center; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+  .idlg p { padding: 18px 16px 6px; font-weight: 600; font-size: 16px; color: #111; } .idlg small { display: block; padding: 0 16px 16px; color: #333; font-size: 13px; }
+  .idlg .b { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #c7c7cc; } .idlg .b div { padding: 12px; color: #0a84ff; font-size: 16px; } .idlg .b div + div { border-left: 1px solid #c7c7cc; font-weight: 700; }
+  .card { position: absolute; left: 16px; right: 16px; top: 300px; background: #0b1220; color: #fff; border-radius: 22px; padding: 16px; display: flex; gap: 12px; align-items: center; }
+  .card .t { flex: 1; font-weight: 800; font-size: 14px; line-height: 1.5; } .card .btn { background: #fff; color: #0b1220; border-radius: 14px; padding: 10px 14px; font-weight: 900; font-size: 14px; }
+  .end { position: absolute; inset: 0; background: #0b1220; color: #fff; display: grid; place-items: center; text-align: center; padding: 40px; }
+  .end .big { font-size: 64px; } .end h1 { font-size: 24px; font-weight: 900; margin-top: 18px; line-height: 1.5 } .end p { margin-top: 10px; opacity: .8; font-size: 15px; line-height: 1.7 }
+  .settings { position: absolute; inset: 0; background: #f8fafc; direction: ltr; font-family: Roboto, system-ui, sans-serif; padding-top: 140px; }
+  .settings .row { margin: 0 16px; padding: 18px 16px; background: #fff; border-bottom: 1px solid #e5e7eb; font-size: 16px; display: flex; justify-content: space-between; align-items: center; }
+  .settings .row:first-child { border-radius: 16px 16px 0 0 } .settings .row:last-child { border-radius: 0 0 16px 16px }
+  .sw { width: 48px; height: 28px; border-radius: 999px; background: #2563eb; position: relative } .sw::after { content: ''; position: absolute; right: 3px; top: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff }
+</style></head>
+<body>
+<div id="root"></div>
+<script>
+const L = new URLSearchParams(location.search).get('lang') || 'ku'
+const dir = L === 'en' ? 'ltr' : 'rtl'
+const T = {
+  ku: ['ئاگادارکردنەوە چالاک بکە بۆ ئەوەی هەموو گۆڕانکارییەکی داواکارییەکەت ڕاستەوخۆ بگاتە لات', 'ئەندرۆید: یەکەم جار کە ئەپەکە دەکەیتەوە، «Allow» دابگرە', 'ئەگەر پێشتر ڕێگەت نەدا: ڕێکخستنی مۆبایل بکەرەوە، بڕۆ بۆ <bdi>Sanad Order</bdi> و <bdi>Notifications</bdi> چالاک بکە', '<bdi>iPhone</bdi>: ماڵپەڕەکە لە <bdi>Safari</bdi> بکەرەوە و دوگمەی <bdi>Share</bdi> دابگرە', '«Add to Home Screen» هەڵبژێرە', '<bdi>Sanad Order</bdi> لە شاشەی سەرەکی مۆبایلەکەت بکەرەوە', 'لە ئەپەکە «چالاککردن» دابگرە، پاشان «Allow»', 'تەواو! ئێستا ئاگادارکردنەوەی داواکارییەکانت دەگاتە لات', 'پەسەندکرا · ئامادەیە · لە ڕێگادایە · گەیەندرا'],
+  ar: ['فعّل الإشعارات ليصلك كل تغيير في طلبك فوراً', 'أندرويد: عند فتح التطبيق أول مرة اضغط «Allow»', 'إذا رفضت سابقاً: افتح إعدادات الهاتف، اذهب إلى <bdi>Sanad Order</bdi> وفعّل <bdi>Notifications</bdi>', 'آيفون: افتح الموقع في <bdi>Safari</bdi> واضغط زر المشاركة', 'اختر «Add to Home Screen»', 'افتح <bdi>Sanad Order</bdi> من الشاشة الرئيسية', 'في التطبيق اضغط «تفعيل» ثم «Allow»', 'تم! ستصلك الآن إشعارات طلباتك', 'تم التأكيد · جاهز · في الطريق · تم التوصيل'],
+  en: ['Turn on notifications so every change to your order reaches you instantly', 'Android: the first time you open the app, tap “Allow”', 'If you said no before: phone Settings → Apps → Sanad Order → turn on Notifications', 'iPhone: open the site in Safari and tap the Share button', 'Choose “Add to Home Screen”', 'Open Sanad Order from your home screen', 'In the app tap “Turn on”, then “Allow”', 'Done! Your order notifications now reach you', 'Confirmed · Ready · On the way · Delivered']
+}[L]
+const TURN = { ku: ['ئاگادارکردنەوە چالاک بکە', 'چالاککردن'], ar: ['فعّل الإشعارات', 'تفعيل'], en: ['Turn on notifications', 'Turn on'] }[L]
+const cap = (n, t) => `<div class="cap" style="direction:${dir}"><b>${n}</b><span>${t}</span></div>`
+const S = [
+  { ms: 3800, html: `<div class="end"><div><div class="big">🔔</div><h1>${T[0]}</h1></div></div>` },
+  { ms: 4800, tap: [195, 458, 2600], html: `<img class="bg" src="home-${L}.jpg"><div class="dim"></div><div class="tag android">Android</div>
+      <div class="adlg"><img src="icon.png"><p>Allow <b>Sanad Order</b> to send you notifications?</p><div class="btns"><div class="allow">Allow</div><div>Don’t allow</div></div></div>${cap('1', T[1])}` },
+  { ms: 5000, tap: [340, 300, 2600], html: `<div class="settings"><div class="row">Sanad Order</div><div class="row">Notifications <span class="sw"></span></div><div class="row">Permissions</div></div><div class="tag android">Android</div>${cap('2', T[2])}` },
+  { ms: 4600, tap: [195, 806, 2400], html: `<div class="safari"><div class="page"><img src="home-${L}.jpg"></div><div class="url">samankhasan.github.io</div>
+      <div class="bar"><span>‹</span><span>›</span><span style="font-size:26px">⬆︎</span><span>▢</span><span>⧉</span></div></div><div class="tag ios">iPhone</div>${cap('3', T[3])}` },
+  { ms: 4600, tap: [195, 652, 2300], html: `<div class="safari"><div class="page"><img src="home-${L}.jpg"></div></div><div class="dim"></div>
+      <div class="sheet"><div class="grp"><div class="row">Copy <span>⧉</span></div><div class="row">Add to Reading List <span>◎</span></div></div>
+      <div class="grp"><div class="row">Add Bookmark <span>📖</span></div><div class="row hl">Add to Home Screen <span>⊞</span></div><div class="row">Find on Page <span>🔍</span></div></div></div><div class="tag ios">iPhone</div>${cap('4', T[4])}` },
+  { ms: 4200, tap: [272, 165, 2200], html: `<div class="home"><div class="apps"><div class="app"><i></i>Photos</div><div class="app"><i></i>Camera</div><div class="app"><i></i>Maps</div>
+      <div class="app"><img src="icon.png">Sanad Order</div><div class="app"><i></i>Notes</div><div class="app"><i></i>Clock</div><div class="app"><i></i>Weather</div><div class="app"><i></i>Settings</div></div></div><div class="tag ios">iPhone</div>${cap('5', T[5])}` },
+  { ms: 6200, tap: [dir === 'rtl' ? 70 : 320, 330, 1600], tap2: [262, 395, 4400], html: `<img class="bg" src="home-${L}.jpg"><div class="card" style="direction:${dir}"><div class="t">🔔 ${TURN[0]}</div><div class="btn">${TURN[1]}</div></div>
+      <div class="idlg" id="idlg" style="opacity:0;transition:opacity .3s"><p>“Sanad Order” Would Like to Send You Notifications</p><small>Notifications may include alerts, sounds and icon badges.</small><div class="b"><div>Don’t Allow</div><div>Allow</div></div></div>
+      <div class="tag ios">iPhone</div>${cap('6', T[6])}`, after: [2400, () => { document.getElementById('idlg').style.opacity = 1 }] },
+  { ms: 4200, html: `<div class="end"><div><div class="big">✅</div><h1>${T[7]}</h1><p>${T[8]}</p></div></div>` }
+]
+const root = document.getElementById('root')
+S.forEach((s, i) => { const d = document.createElement('div'); d.className = 'scene'; d.id = 's' + i; d.innerHTML = s.html; root.appendChild(d) })
+function tapAt(x, y) { const t = document.createElement('div'); t.className = 'tap'; t.style.left = x + 'px'; t.style.top = y + 'px'; root.appendChild(t); requestAnimationFrame(() => t.classList.add('go')); setTimeout(() => t.remove(), 900) }
+async function run() {
+  for (let i = 0; i < S.length; i++) {
+    const s = S[i], el = document.getElementById('s' + i)
+    el.classList.add('on')
+    if (s.tap) setTimeout(() => tapAt(s.tap[0], s.tap[1]), s.tap[2])
+    if (s.tap2) setTimeout(() => tapAt(s.tap2[0], s.tap2[1]), s.tap2[2])
+    if (s.after) setTimeout(s.after[1], s.after[0])
+    await new Promise(r => setTimeout(r, s.ms))
+    if (i < S.length - 1) el.classList.remove('on')
+  }
+  window.__done = true
+}
+window.__start = run
+</script>
+</body></html>
