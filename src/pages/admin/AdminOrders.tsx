@@ -15,7 +15,7 @@ export default function AdminOrders() {
   const [q, setQ] = useState('')
 
   async function load() {
-    const { data, error } = await supabase.from('orders').select('*, profiles(full_name, phone, shop_name, city, address, username)').order('created_at', { ascending: false }).limit(1000)
+    const { data, error } = await supabase.from('orders').select('*, profiles!orders_user_id_fkey(full_name, phone, shop_name, city, address, username)').order('created_at', { ascending: false }).limit(1000)
     if (error) setError(error.message); else setOrders(data as Order[])
   }
   useEffect(() => {
