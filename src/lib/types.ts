@@ -47,6 +47,9 @@ export interface Product {
   subcategory_id: string | null
   name: string
   description: string | null
+  /** Arabic / English description (Kurdish is `description`) */
+  description_ar?: string | null
+  description_en?: string | null
   sku: string | null
   size: string | null
   unit: string

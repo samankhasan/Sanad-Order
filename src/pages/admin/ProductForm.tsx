@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Camera, Trash2, X } from 'lucide-react'
+import { Camera, Trash2, X, Languages } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useToast } from '../../context/ToastContext'
 import { useCategories, useSubcategories } from '../../lib/data'
@@ -22,6 +22,8 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
     subcategory_id: product?.subcategory_id ?? '',
     name: product?.name ?? '',
     description: product?.description ?? '',
+    description_ar: product?.description_ar ?? '',
+    description_en: product?.description_en ?? '',
     sku: product?.sku ?? '',
     size: product?.size ?? '',
     unit: product?.unit ?? 'piece',
@@ -33,6 +35,24 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
   })
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(s => ({ ...s, [k]: v }))
   const { subcategories } = useSubcategories(f.category_id, { includeHidden: true })
+  // description: written in Kurdish, Arabic and English filled in by machine translation (editable)
+  const [descLang, setDescLang] = useState<'ku' | 'ar' | 'en'>('ku')
+  const [translating, setTranslating] = useState(false)
+  async function translateDesc(targets: ('ar' | 'en')[]) {
+    if (!f.description.trim() || !targets.length) return {}
+    setTranslating(true)
+    try {
+      const { data, error } = await supabase.functions.invoke('translate', { body: { text: f.description, from: 'ckb', to: targets } })
+      if (error || data?.error) throw new Error(data?.error || error?.message)
+      const out: Partial<Record<'ar' | 'en', string>> = {}
+      targets.forEach(l => { if (data[l]) out[l] = String(data[l]) })
+      setF(s => ({ ...s, ...(out.ar ? { description_ar: out.ar } : {}), ...(out.en ? { description_en: out.en } : {}) }))
+      return out
+    } catch {
+      toast(t('translateFailed'), 'error')
+      return {}
+    } finally { setTranslating(false) }
+  }
 
   async function upload(file: File) {
     setBusy('upload')
@@ -45,7 +65,12 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
   async function save() {
     if (!f.name.trim() || !f.category_id) return
     setBusy('save')
-    const payload = { ...f, subcategory_id: f.subcategory_id || null, price: Number(f.price) || 0, name: f.name.trim(), description: f.description || null, sku: f.sku || null, size: f.size || null, image_url: f.image_url || null }
+    // Arabic / English left empty → translate them from the Kurdish before saving
+    const missing = (['ar', 'en'] as const).filter(l => !f[l === 'ar' ? 'description_ar' : 'description_en'].trim())
+    const auto = f.description.trim() && missing.length ? await translateDesc([...missing]) : {}
+    const payload = { ...f, subcategory_id: f.subcategory_id || null, price: Number(f.price) || 0, name: f.name.trim(), description: f.description || null,
+      description_ar: (f.description_ar || auto.ar || '').trim() || null, description_en: (f.description_en || auto.en || '').trim() || null,
+      sku: f.sku || null, size: f.size || null, image_url: f.image_url || null }
     const { error } = product
       ? await supabase.from('products').update(payload).eq('id', product.id)
       : await supabase.from('products').insert(payload)
@@ -122,7 +147,28 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
             </select>
           </div>
         </div>
-        <div><label className="label">{t('description')}</label><textarea rows={3} className="field resize-none" value={f.description} onChange={e => set('description', e.target.value)} /></div>
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label className="label !mb-0">{t('description')}</label>
+            <button type="button" disabled={translating || !f.description.trim()} onClick={() => {
+              if ((f.description_ar || f.description_en) && !confirm(t('retranslateConfirm'))) return
+              translateDesc(['ar', 'en'])
+            }} className="flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold text-[var(--primary)] disabled:opacity-40">
+              {translating ? <Spinner className="size-3.5" /> : <Languages className="size-4" />}{translating ? t('translating') : t('autoTranslate')}
+            </button>
+          </div>
+          <div className="mb-2 grid grid-cols-3 gap-1 rounded-2xl surface-2 p-1">
+            {([['ku', 'کوردی', f.description], ['ar', 'العربية', f.description_ar], ['en', 'English', f.description_en]] as const).map(([k, label, val]) => (
+              <button type="button" key={k} onClick={() => setDescLang(k)} className={cn('flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-bold', descLang === k ? 'surface shadow' : 'text-2')}>
+                {label}{val.trim() ? <span className="size-1.5 rounded-full bg-emerald-500" /> : <span className="size-1.5 rounded-full bg-gray-300 dark:bg-gray-600" />}
+              </button>
+            ))}
+          </div>
+          {descLang === 'ku' && <textarea rows={4} dir="rtl" className="field resize-none" value={f.description} onChange={e => set('description', e.target.value)} />}
+          {descLang === 'ar' && <textarea rows={4} dir="rtl" lang="ar" className="field resize-none" value={f.description_ar} onChange={e => set('description_ar', e.target.value)} />}
+          {descLang === 'en' && <textarea rows={4} dir="ltr" lang="en" className="field resize-none" value={f.description_en} onChange={e => set('description_en', e.target.value)} />}
+          <p className="mt-1 text-[11px] leading-5 text-2">{t('descTranslateHint')}</p>
+        </div>
 
         <div className="grid grid-cols-2 gap-2">
           {([['in_stock', t('inStock')], ['is_active', t('active')]] as const).map(([k, label]) => (

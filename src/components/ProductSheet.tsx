@@ -51,7 +51,11 @@ export default function ProductSheet({ product, accent, onClose, focusRating }: 
             </div>
           ))}
         </div>
-        {product.description && <p className="whitespace-pre-line text-sm leading-relaxed text-2">{product.description}</p>}
+        {/* description in the chosen language (Kurdish when no translation exists) */}
+        {(() => {
+          const d = (lang === 'ar' ? product.description_ar : lang === 'en' ? product.description_en : null) || product.description
+          return d && <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-2">{d}</p>
+        })()}
         {product.in_stock ? (
         <div className="flex flex-col items-stretch gap-3 pt-2 xs:flex-row xs:items-center">
           <div className="flex justify-center"><QtyStepper value={qty} onChange={setQty} min={1} /></div>
