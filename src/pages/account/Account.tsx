@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Bike, Briefcase, Building2, MapPin, ChevronLeft, ChevronRight, Download, FileText, Gift, Info, LifeBuoy, Lock, LogOut, Palette, ReceiptText, Share2, ShieldCheck, BadgeCheck, Trophy, UserRound } from 'lucide-react'
+import { Bell, Bike, Crown, Briefcase, Building2, MapPin, ChevronLeft, ChevronRight, Download, FileText, Gift, Info, LifeBuoy, Lock, LogOut, Palette, ReceiptText, Share2, ShieldCheck, BadgeCheck, Trophy, UserRound } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useAuth } from '../../context/AuthContext'
 import { useNotifications } from '../../context/NotificationsContext'
@@ -42,7 +42,7 @@ function Group({ children, title }: { children: ReactNode; title?: string }) {
 /** "Account": the member's hub — personal info, orders, rewards, challenges, sharing, help, settings. */
 export default function Account() {
   const { t, lang } = usePrefs()
-  const { profile, session, signOut, isAdmin, isOperator, isDriver } = useAuth()
+  const { profile, session, signOut, isAdmin, isOperator, isDriver, isOwner } = useAuth()
   const { unread } = useNotifications()
   const [counts, setCounts] = useState({ orders: 0, rewards: 0, newRewards: 0, challenges: 0 })
   const [sharing, setSharing] = useState(false)
@@ -76,7 +76,8 @@ export default function Account() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-lg font-extrabold">{profile?.full_name || '—'}</p>
             <p className="truncate text-sm text-2" dir="ltr">{profile?.username ? `@${profile.username}` : displayIdentity(session?.user.email, profile?.phone)}</p>
-            {isAdmin && <span className="chip mt-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"><ShieldCheck className="size-3.5" />{t('role_admin')}</span>}
+            {isOwner ? <span className="chip mt-1 bg-gradient-to-r from-amber-400 to-yellow-500 font-black text-amber-950"><Crown className="size-3.5" />{t('role_owner')}</span>
+              : isAdmin && <span className="chip mt-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"><ShieldCheck className="size-3.5" />{t('role_admin')}</span>}
             {isOperator && <span className="chip mt-1 bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300"><BadgeCheck className="size-3.5" />{t('role_operator')}</span>}
             {isDriver && <span className="chip mt-1 bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300"><Bike className="size-3.5" />{t('role_driver')}</span>}
           </div>

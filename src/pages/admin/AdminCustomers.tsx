@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AtSign, Ban, BadgeCheck, Gift, KeyRound, Lock, Mail, MapPin, Pencil, Phone, Search, ShieldCheck, Trash2, UserPlus, UserRound, Home as HomeIcon, Bike } from 'lucide-react'
+import { AtSign, Ban, BadgeCheck, Gift, KeyRound, Lock, Mail, MapPin, Pencil, Phone, Search, ShieldCheck, Trash2, UserPlus, UserRound, Home as HomeIcon, Bike, Crown } from 'lucide-react'
 import { placeLabel } from '../../lib/iraq'
 import { usePrefs } from '../../context/PrefsContext'
 import PasswordMeter from '../../components/PasswordMeter'
@@ -187,7 +187,7 @@ export default function AdminCustomers() {
   async function run(p: Profile, fn: () => Promise<unknown>) {
     setBusy(p.id)
     try { await fn(); toast(t('saved')); await load() }
-    catch (e) { const m = (e as Error).message; toast(m === 'remove_admin_first' ? t('removeAdminFirst') : m, 'error') }
+    catch (e) { const m = (e as Error).message; toast(m === 'remove_admin_first' ? t('removeAdminFirst') : /owner_protected/.test(m) ? t('ownerProtected') : m, 'error') }
     finally { setBusy(null) }
   }
 
@@ -271,7 +271,8 @@ export default function AdminCustomers() {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-1.5 truncate font-extrabold">
                     <span className="truncate">{p.full_name || '—'}</span>
-                    {p.role === 'admin' && <ShieldCheck className="size-4 shrink-0 text-emerald-600" />}
+                    {p.is_owner ? <span className="chip shrink-0 bg-gradient-to-r from-amber-400 to-yellow-500 !py-0.5 text-[11px] font-black text-amber-950"><Crown className="size-3" />{t('role_owner')}</span>
+                      : p.role === 'admin' && <ShieldCheck className="size-4 shrink-0 text-emerald-600" />}
                     {p.role === 'driver' && <span className="chip shrink-0 bg-blue-100 !py-0.5 text-[11px] text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Bike className="size-3" />{t('role_driver')}</span>}
                     {p.role === 'operator' && <span className="chip shrink-0 bg-sky-100 !py-0.5 text-[11px] text-sky-700 dark:bg-sky-950 dark:text-sky-300"><BadgeCheck className="size-3" />{t('role_operator')}</span>}
                     {isBlocked && <span className="chip shrink-0 bg-rose-100 !py-0.5 text-[11px] text-rose-700 dark:bg-rose-950 dark:text-rose-300">{t('blocked')}</span>}
@@ -287,7 +288,9 @@ export default function AdminCustomers() {
               {(p.city || p.address) && (
                 <p className="mt-2 flex items-start gap-1.5 text-xs text-2"><MapPin className="mt-0.5 size-3.5 shrink-0" /><span><b>{placeLabel(p.city, lang)}</b>{p.address && ` — ${p.address}`}</span></p>
               )}
-              {isAdmin && (
+              {/* the owner (CEO) can only be changed by the owner; other admins see a note instead of the tools */}
+              {isAdmin && p.is_owner && !self && <p className="mt-2 flex items-center gap-1.5 border-t border-theme pt-2 text-[11px] font-semibold text-2"><Lock className="size-3.5" />{t('ownerProtected')}</p>}
+              {isAdmin && (!p.is_owner || self) && (
                 <div className="mt-2 flex flex-wrap gap-0.5 border-t border-theme pt-2">
                   <button onClick={() => setEditing(p)} className={cn(actionCls, 'text-brand')}><Pencil className="size-4" />{t('edit')}</button>
                   <button onClick={() => setRewarding(p)} className={cn(actionCls, 'text-amber-600')}><Gift className="size-4" />{t('rewards')}</button>
@@ -298,7 +301,7 @@ export default function AdminCustomers() {
                   </>}
                 </div>
               )}
-              {isAdmin && !self && !isBlocked && (
+              {isAdmin && !self && !isBlocked && !p.is_owner && (
                 <div className="mt-2"><RolePicker value={p.role} disabled={!!busy} onChange={r => setRole(p, r)} /></div>
               )}
             </div>
