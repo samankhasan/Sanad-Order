@@ -8,10 +8,26 @@ import { refreshPush } from '../lib/push'
 import type { AppNotification } from '../lib/types'
 
 const sounds: Record<string, HTMLAudioElement> = {}
+// Browsers and Android WebViews only let a page play sound after the user has touched it once:
+// on the first tap, load both sounds and play them silently so later alerts can sound right away.
+if (typeof window !== 'undefined') {
+  const unlock = () => {
+    for (const kind of ['notify', 'delivery']) {
+      try {
+        const a = sounds[kind] ??= new Audio(`${import.meta.env.BASE_URL}sounds/${kind}.mp3`)
+        a.muted = true
+        a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false }).catch(() => { a.muted = false })
+      } catch { /* ignore */ }
+    }
+    window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock)
+  }
+  window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock)
+}
 /** in-app sound; orders to deliver (link /delivery) get the loud "beep-beep" */
 function playNotifySound(kind: 'notify' | 'delivery' = 'notify') {
   try {
     const a = sounds[kind] ??= new Audio(`${import.meta.env.BASE_URL}sounds/${kind}.mp3`)
+    a.muted = false
     a.currentTime = 0
     a.play().catch(() => {})
   } catch { /* ignore */ }

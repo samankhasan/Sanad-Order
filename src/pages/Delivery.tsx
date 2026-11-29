@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase'
 import { notify } from '../lib/push'
 import { placeLabel } from '../lib/iraq'
 import { cn, dateTime, money } from '../lib/format'
-import { ORDER_WHATSAPP, WAREHOUSE, whatsappLink } from '../lib/contact'
+import { WAREHOUSE, whatsappLink } from '../lib/contact'
 import { km, useShareLocation } from '../lib/driverLocation'
 import { EmptyState, ErrorBox, PageHeader, PullToRefresh, Skeleton, Spinner } from '../components/ui'
 import { Stars } from '../components/Stars'
@@ -65,27 +65,19 @@ export default function Delivery() {
     setStatus({ ...status, online: !status.online })
   }
 
+  // the driver is at the warehouse and takes the order → it is his and "ready for delivery"
   async function accept(o: Avail) {
+    const far = pos ? km(pos, WAREHOUSE) : null
+    if (far != null && far > 0.5 && !confirm(`${t('dlvFarFromWarehouse')} (${fmtKm(far)})`)) return
     setBusy(o.id)
     const { error } = await supabase.rpc('driver_accept', { p_order: o.id })
     setBusy(null)
     if (error) { toast(/already_taken/.test(error.message) ? t('dlvTaken') : error.message, 'error'); load(); return }
     toast(t('dlvAccepted'))
+    notify({ action: 'order_status', order_id: o.id })
     notify({ action: 'driver_accepted', order_id: o.id })
     setTab('mine'); load()
   }
-  // picked up at the warehouse → on the way (the customer starts seeing the driver live)
-  async function startDelivery(o: Mine) {
-    if (!confirm(`#${o.order_no}\n${t('dlvStartConfirm')}`)) return
-    setBusy(o.id)
-    const { error } = await supabase.rpc('driver_start_delivery', { p_order: o.id })
-    setBusy(null)
-    if (error) { toast(error.message, 'error'); return }
-    toast(t('dlvStarted'))
-    notify({ action: 'order_status', order_id: o.id })
-    load()
-  }
-
   async function release(o: Mine) {
     if (!confirm(t('dlvReleaseConfirm'))) return
     setBusy(o.id)
@@ -202,9 +194,13 @@ export default function Delivery() {
                         </div>
                       </div>
                     </div>
-                    <button disabled={!!busy} onClick={() => accept(o)} className="btn min-h-14 w-full rounded-none bg-blue-600 text-base text-white">
-                      {busy === o.id ? <Spinner className="size-5" /> : <Bike className="size-5" />}{t('dlvAccept')}
-                    </button>
+                    <p className="mx-4 mb-3 flex items-start gap-2 rounded-2xl bg-orange-50 p-3 text-xs font-semibold leading-5 text-orange-900 dark:bg-orange-500/10 dark:text-orange-200"><Store className="mt-0.5 size-4 shrink-0" />{t('dlvGoPickup')}</p>
+                    <div className="grid grid-cols-[auto_1fr]">
+                      <a href={directions({ ...WAREHOUSE, city: null })} target="_blank" rel="noreferrer" aria-label={t('dlvToWarehouse')} className="btn min-h-14 rounded-none bg-orange-500 px-5 text-sm text-white"><Navigation className="size-5" />{t('dlvToWarehouse')}</a>
+                      <button disabled={!!busy} onClick={() => accept(o)} className="btn min-h-14 w-full rounded-none bg-blue-600 text-base text-white">
+                        {busy === o.id ? <Spinner className="size-5" /> : <Package className="size-5" />}{t('dlvAccept')}
+                      </button>
+                    </div>
                   </li>
                 )
               })}
@@ -229,26 +225,14 @@ export default function Delivery() {
                   <section key={o.id} className="card rise overflow-hidden">
                     <div className={cn('flex items-center justify-between gap-2 px-4 py-3 text-white', onWay ? 'bg-blue-600' : 'bg-orange-500')}>
                       <p className="text-lg font-black" dir="ltr">#{o.order_no}</p>
-                      <span className="flex items-center gap-1.5 text-sm font-extrabold">{onWay ? <Navigation className="size-4" /> : <Store className="size-4" />}{onWay ? t('dlvOnTheWay') : t('dlvToWarehouse')}</span>
+                      <span className="flex items-center gap-1.5 text-sm font-extrabold"><Navigation className="size-4" />{onWay ? t('dlvOnTheWay') : t('status_ready')}</span>
                     </div>
 
-                    {/* step 1: to the warehouse · step 2: to the customer */}
+                    {/* picked up at the warehouse: the way to the customer (the customer sees the driver on their map) */}
                     <Suspense fallback={<Skeleton className="h-56 w-full rounded-none" />}>
-                      <LiveMap key={onWay ? 'c' : 'w'} driver={pos} dest={onWay ? dest : WAREHOUSE} destKind={onWay ? 'customer' : 'warehouse'} photo={profile?.avatar_url} className="h-56 w-full" />
+                      <LiveMap driver={pos} dest={dest} photo={profile?.avatar_url} className="h-56 w-full" />
                     </Suspense>
 
-                    {!onWay && (
-                      <div className="space-y-3 border-b border-theme p-4">
-                        <p className="flex items-start gap-2 rounded-2xl bg-orange-50 p-3 text-sm font-semibold leading-6 text-orange-900 dark:bg-orange-500/10 dark:text-orange-200"><Store className="mt-1 size-4 shrink-0" />{t('dlvGoPickup')}</p>
-                        <div className="grid grid-cols-2 gap-2">
-                          <a href={directions({ ...WAREHOUSE, city: null })} target="_blank" rel="noreferrer" className="btn min-h-12 bg-orange-500 text-sm text-white"><Navigation className="size-4" />{t('dlvToWarehouse')}</a>
-                          <a href={`tel:+${ORDER_WHATSAPP.e164}`} className="btn btn-ghost min-h-12 text-sm"><Phone className="size-4" />{t('dlvWarehouse')}</a>
-                        </div>
-                        <button disabled={!!busy} onClick={() => startDelivery(o)} className="btn min-h-14 w-full bg-blue-600 text-base text-white">
-                          {busy === o.id ? <Spinner className="size-5" /> : <Package className="size-5" />}{t('dlvStart')}
-                        </button>
-                      </div>
-                    )}
 
                     <div className="space-y-3 p-4">
                       <div className="flex items-center gap-3">
