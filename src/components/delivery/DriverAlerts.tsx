@@ -98,7 +98,7 @@ export default function DriverAlerts({ waiting, online, onOpen, onNew }: { waiti
   return (
     <>
       {needsSetup && (
-        <section className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+        <section data-tour="alerts" className="rounded-3xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-950 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
           <p className="flex items-center gap-2 font-extrabold"><BellRing className="size-5" />{t('alSetupTitle')}</p>
           <div className="mt-3 grid gap-2">
             <button onClick={turnOnSound} className={cn('btn min-h-12 w-full justify-start px-4 text-sm', soundOk ? 'bg-emerald-600 text-white' : 'bg-amber-500 text-white')}>

@@ -82,7 +82,7 @@ export default function AdminLayout() {
         </div>
 
         {isAdmin && (
-          <div role="tablist" aria-label={t('admin')} className="relative mb-2.5 grid grid-cols-4 rounded-2xl surface-2 p-1">
+          <div role="tablist" data-tour="admin-groups" aria-label={t('admin')} className="relative mb-2.5 grid grid-cols-4 rounded-2xl surface-2 p-1">
             {/* sliding highlight */}
             <span aria-hidden className="absolute inset-y-1 rounded-xl bg-[var(--surface)] shadow-sm ring-1 ring-black/5 transition-[inset-inline-start] duration-300 ease-out dark:ring-white/10"
               style={{ width: 'calc((100% - 0.5rem) / 4)', insetInlineStart: `calc(0.25rem + ${activeIdx} * (100% - 0.5rem) / 4)` }} />
@@ -104,7 +104,7 @@ export default function AdminLayout() {
           </div>
         )}
 
-        <nav key={isAdmin ? active.key : 'op'} className="no-scrollbar fade-in -mx-[var(--gutter)] flex gap-2 overflow-x-auto px-[var(--gutter)] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+        <nav key={isAdmin ? active.key : 'op'} data-tour="admin-tabs" className="no-scrollbar fade-in -mx-[var(--gutter)] flex gap-2 overflow-x-auto px-[var(--gutter)] md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
           {subTabs.map(tab => (
             <NavLink key={tab.to} to={tab.to} end={tab.end}
               replace className={({ isActive }) => cn('filter-chip shrink-0', isActive && '!border-transparent !bg-[var(--primary)] !text-[var(--on-primary)]')}>

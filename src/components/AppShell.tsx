@@ -71,7 +71,7 @@ export default function AppShell() {
   )
 
   const links = tabs.map(tab => (
-    <NavLink key={tab.to} to={tab.to} end={tab.end} replace className="nav-item">
+    <NavLink key={tab.to} to={tab.to} end={tab.end} replace className="nav-item" data-tour={`nav-${tab.to.replace(/^\//, '') || 'home'}`}>
       {({ isActive }) => (
         <>
           <span className="nav-indicator">

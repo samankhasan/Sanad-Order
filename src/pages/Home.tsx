@@ -194,7 +194,7 @@ export default function Home() {
               <p className="truncate text-xs font-semibold text-white/60">{hour < 12 ? t('goodMorning') : t('goodEvening')} 👋</p>
               <p className="truncate text-lg font-extrabold leading-tight">{name || t('welcome')}</p>
             </div>
-            <Link to="/notifications" aria-label={t('notifications')} className="icon-btn relative bg-white/10 active:bg-white/20">
+            <Link to="/notifications" data-tour="bell" aria-label={t('notifications')} className="icon-btn relative bg-white/10 active:bg-white/20">
               <Bell className="size-[22px]" />
               {unread > 0 && <span key={unread} className="bump absolute end-1.5 top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-s-red px-1 text-[10px] font-black ring-2 ring-ink">{unread > 9 ? '9+' : unread}</span>}
             </Link>
@@ -205,7 +205,7 @@ export default function Home() {
             <Sparkles className="size-3.5 text-s-yellow" />{t('officialDistributor')} · <span dir="ltr">Adan · FAB · Riyadh · Tools</span>
           </p>
 
-          <div className="relative mt-5">
+          <div className="relative mt-5" data-tour="search">
             <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
             <input
               type="search" enterKeyHint="search"
@@ -264,7 +264,7 @@ export default function Home() {
             )}
 
             {/* ===== Quick actions ===== */}
-            <section className="grid grid-cols-3 gap-2 xs:gap-3">
+            <section className="grid grid-cols-3 gap-2 xs:gap-3" data-tour="quick">
               {[
                 { to: '/orders', icon: ReceiptText, label: t('myOrders'), badge: activeOrders, color: '#0284d6' },
                 { to: recent?.[0] ? `/orders/${recent[0].id}` : '/orders', icon: RotateCcw, label: t('quickReorder'), color: '#4fa62f' },
@@ -281,7 +281,7 @@ export default function Home() {
             {/* ===== Brands ===== */}
             <section>
               <SectionTitle title={t('shopAll')} />
-              <div className="grid-brands">
+              <div className="grid-brands" data-tour="brands">
                 {!categories && [0, 1, 2, 3].map(i => <Skeleton key={i} className="aspect-[4/5] rounded-[24px]" />)}
                 {categories?.map((c, i) => (
                   <Link key={c.id} to={`/c/${c.slug}`} className="rise group card relative flex aspect-[4/5] max-h-72 w-full flex-col overflow-hidden rounded-[24px] transition active:scale-[.98]" style={{ animationDelay: `${i * 60}ms` }}>

@@ -122,7 +122,7 @@ export default function Delivery() {
       <PullToRefresh onRefresh={load}>
         <div className="page-narrow px-g space-y-4 pb-6">
           {/* on / off duty: off = no new-order alerts, waiting list hidden */}
-          <button onClick={toggleDuty} disabled={!status || busy === 'duty'} aria-pressed={online}
+          <button data-tour="duty" onClick={toggleDuty} disabled={!status || busy === 'duty'} aria-pressed={online}
             className={cn('flex w-full items-center gap-3 rounded-3xl p-4 text-start transition active:scale-[.99]', online ? 'bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200' : 'surface-2 text-2')}>
             <span className={cn('grid size-12 shrink-0 place-items-center rounded-2xl text-white', online ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-gray-600')}>
               {busy === 'duty' ? <Spinner className="size-5" /> : online ? <Power className="size-6" /> : <Moon className="size-6" />}
@@ -140,7 +140,7 @@ export default function Delivery() {
           <DriverAlerts waiting={board?.available ?? null} online={online} onOpen={() => setTab('available')} onNew={load} />
 
           {/* today */}
-          <section className="grid grid-cols-2 gap-3">
+          <section className="grid grid-cols-2 gap-3" data-tour="cash">
             <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-4 text-white shadow-lg shadow-blue-600/20">
               <CheckCircle2 className="size-5 opacity-80" />
               <p className="mt-2 text-2xl font-black tabular-nums" dir="ltr">{today}</p>
@@ -154,7 +154,7 @@ export default function Delivery() {
           </section>
 
           {/* tabs */}
-          <div role="tablist" className="relative grid grid-cols-3 rounded-2xl surface-2 p-1">
+          <div role="tablist" data-tour="dlv-tabs" className="relative grid grid-cols-3 rounded-2xl surface-2 p-1">
             <span aria-hidden className="absolute inset-y-1 rounded-xl bg-[var(--surface)] shadow-sm transition-[inset-inline-start] duration-300"
               style={{ width: 'calc((100% - 0.5rem) / 3)', insetInlineStart: `calc(0.25rem + ${tabs.findIndex(x => x.k === tab)} * (100% - 0.5rem) / 3)` }} />
             {tabs.map(x => (

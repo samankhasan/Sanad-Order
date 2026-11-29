@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Bike, Crown, Briefcase, Building2, MapPin, ChevronLeft, ChevronRight, Download, FileText, Gift, Info, LifeBuoy, Lock, LogOut, Palette, ReceiptText, Share2, ShieldCheck, BadgeCheck, Trophy, UserRound } from 'lucide-react'
+import { Bell, Bike, Compass, Crown, Briefcase, Building2, MapPin, ChevronLeft, ChevronRight, Download, FileText, Gift, Info, LifeBuoy, Lock, LogOut, Palette, ReceiptText, Share2, ShieldCheck, BadgeCheck, Trophy, UserRound } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useAuth } from '../../context/AuthContext'
+import { useTour } from '../../components/Tour'
+import { TOUR_UI } from '../../lib/tourText'
 import { useNotifications } from '../../context/NotificationsContext'
 import { supabase } from '../../lib/supabase'
 import { removeMyToken } from '../../lib/push'
@@ -42,6 +44,7 @@ function Group({ children, title }: { children: ReactNode; title?: string }) {
 /** "Account": the member's hub — personal info, orders, rewards, challenges, sharing, help, settings. */
 export default function Account() {
   const { t, lang } = usePrefs()
+  const tour = useTour()
   const { profile, session, signOut, isAdmin, isOperator, isDriver, isOwner } = useAuth()
   const { unread } = useNotifications()
   const [counts, setCounts] = useState({ orders: 0, rewards: 0, newRewards: 0, challenges: 0 })
@@ -107,6 +110,7 @@ export default function Account() {
           <MenuRow to="/account/terms" icon={<FileText className="size-5" />} label={t('termsTitle')} />
           <MenuRow to="/account/privacy" icon={<Lock className="size-5" />} label={t('privacyTitle')} />
           <MenuRow to="/account/careers" icon={<Briefcase className="size-5" />} label={t('workWithUs')} />
+          <MenuRow onClick={tour.start} icon={<Compass className="size-5" />} label={TOUR_UI[lang].replay} />
           <MenuRow to="/account/about" icon={<Info className="size-5" />} label={t('about')} value={<bdi dir="ltr">v{__APP_VERSION__}</bdi>} />
         </Group>
 
