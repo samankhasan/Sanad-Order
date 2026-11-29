@@ -21,7 +21,7 @@ export default function AdminDashboard() {
   async function load() {
     const since = new Date(); since.setDate(1); since.setHours(0, 0, 0, 0)
     const [o, it, c] = await Promise.all([
-      supabase.from('orders').select('*, profiles(full_name, phone, shop_name, city, address, username)').order('created_at', { ascending: false }).limit(500),
+      supabase.from('orders').select('*, profiles!orders_user_id_fkey(full_name, phone, shop_name, city, address, username)').order('created_at', { ascending: false }).limit(500),
       supabase.from('order_items').select('*, orders!inner(status, created_at)').gte('orders.created_at', since.toISOString()).neq('orders.status', 'cancelled').limit(5000),
       supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'customer')
     ])

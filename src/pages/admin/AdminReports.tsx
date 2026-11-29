@@ -189,7 +189,7 @@ export default function AdminReports() {
     try {
       const { buildXlsx, saveFile } = await import('../../lib/xlsx')
       const { data: orders, error } = await supabase.from('orders')
-        .select('order_no, created_at, status, total, items_count, payment_method, payment_status, note, delivery, profiles(full_name, phone, city)')
+        .select('order_no, created_at, status, total, items_count, payment_method, payment_status, note, delivery, profiles!orders_user_id_fkey(full_name, phone, city)')
         .gte('created_at', from.toISOString()).lt('created_at', to.toISOString()).order('created_at', { ascending: true }).limit(10000)
       if (error) throw error
       const rtl = lang !== 'en'

@@ -33,7 +33,7 @@ export default function OrderDetail() {
 
   const load = useCallback(async () => {
     const [o, it] = await Promise.all([
-      supabase.from('orders').select('*, profiles(full_name, phone, shop_name, city, address, username)').eq('id', id!).single(),
+      supabase.from('orders').select('*, profiles!orders_user_id_fkey(full_name, phone, shop_name, city, address, username)').eq('id', id!).single(),
       supabase.from('order_items').select('*').eq('order_id', id!)
     ])
     if (o.error) { setError(o.error.message); return }
