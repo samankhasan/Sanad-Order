@@ -12,6 +12,7 @@ import { ErrorBox, PageHeader, Skeleton, Spinner, StatusBadge } from '../compone
 import { assetUrl, cn, dateTime, money } from '../lib/format'
 import { ORDER_WHATSAPP, SUPPORT_PHONES, whatsappLink } from '../lib/contact'
 import DeliveryCard from '../components/address/DeliveryCard'
+import OrderDelivery from '../components/delivery/OrderDelivery'
 import PaymentLogo, { paymentName } from '../components/PaymentLogo'
 import { mapsLink, usePaymentMethods } from '../lib/data'
 import { ORDER_FLOW, type Order, type OrderItem, type OrderStatus, type Product } from '../lib/types'
@@ -157,12 +158,15 @@ export default function OrderDetail() {
                   <span className={cn('relative z-10 grid size-9 place-items-center rounded-full border-4 border-[var(--surface)] text-white transition', i <= stepIndex ? 'bg-emerald-500' : 'surface-2 text-2')}>
                     {i <= stepIndex ? <Check className="size-4" strokeWidth={3} /> : <span className="text-xs font-bold">{i + 1}</span>}
                   </span>
-                  <span className={cn('mt-1.5 text-[10px] font-bold leading-tight', i <= stepIndex ? '' : 'text-2')}>{t(`status_${s}` as const)}</span>
+                  <span className={cn('mt-1.5 w-full break-words px-0.5 text-[9px] font-bold leading-tight sm:text-[11px]', i <= stepIndex ? '' : 'text-2')}>{t(`status_${s}` as const)}</span>
                 </li>
               ))}
             </ol>
           ) : <p className="flex items-center gap-2 text-sm font-bold text-rose-600"><XCircle className="size-5" />{t('status_cancelled')}</p>}
         </section>
+
+        {/* driver, live map, handover, delivery rating */}
+        <OrderDelivery order={order} staff={isAdmin} mine={order.user_id === session?.user.id} onChanged={load} />
 
         {/* customer (admin view) */}
         {isAdmin && order.profiles && (

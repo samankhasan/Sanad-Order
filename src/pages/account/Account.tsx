@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Briefcase, Building2, MapPin, ChevronLeft, ChevronRight, Download, FileText, Gift, Info, LifeBuoy, Lock, LogOut, Palette, ReceiptText, Share2, ShieldCheck, BadgeCheck, Trophy, UserRound } from 'lucide-react'
+import { Bell, Bike, Briefcase, Building2, MapPin, ChevronLeft, ChevronRight, Download, FileText, Gift, Info, LifeBuoy, Lock, LogOut, Palette, ReceiptText, Share2, ShieldCheck, BadgeCheck, Trophy, UserRound } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useAuth } from '../../context/AuthContext'
 import { useNotifications } from '../../context/NotificationsContext'
@@ -42,7 +42,7 @@ function Group({ children, title }: { children: ReactNode; title?: string }) {
 /** "Account": the member's hub — personal info, orders, rewards, challenges, sharing, help, settings. */
 export default function Account() {
   const { t, lang } = usePrefs()
-  const { profile, session, signOut, isAdmin, isOperator } = useAuth()
+  const { profile, session, signOut, isAdmin, isOperator, isDriver } = useAuth()
   const { unread } = useNotifications()
   const [counts, setCounts] = useState({ orders: 0, rewards: 0, newRewards: 0, challenges: 0 })
   const [sharing, setSharing] = useState(false)
@@ -78,15 +78,19 @@ export default function Account() {
             <p className="truncate text-sm text-2" dir="ltr">{profile?.username ? `@${profile.username}` : displayIdentity(session?.user.email, profile?.phone)}</p>
             {isAdmin && <span className="chip mt-1 bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300"><ShieldCheck className="size-3.5" />{t('role_admin')}</span>}
             {isOperator && <span className="chip mt-1 bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300"><BadgeCheck className="size-3.5" />{t('role_operator')}</span>}
+            {isDriver && <span className="chip mt-1 bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300"><Bike className="size-3.5" />{t('role_driver')}</span>}
           </div>
         </Link>
 
         <Group>
           <MenuRow to="/account/info" icon={<UserRound className="size-5" />} label={t('personalInfo')} />
-          <MenuRow to="/account/addresses" icon={<MapPin className="size-5" />} label={t('myAddresses')} />
-          <MenuRow to="/orders" icon={<ReceiptText className="size-5" />} label={t('yourOrders')} value={counts.orders ? num(counts.orders) : undefined} />
-          <MenuRow to="/account/rewards" icon={<Gift className="size-5" />} label={t('rewards')} value={counts.rewards ? num(counts.rewards) : undefined} badge={counts.newRewards} />
-          <MenuRow to="/account/challenges" icon={<Trophy className="size-5" />} label={t('challenges')} value={counts.challenges ? `${num(counts.challenges)} ${t('ch_active')}` : undefined} />
+          {/* drivers: their profile only — no shopping pages */}
+          {isDriver ? <MenuRow to="/delivery" icon={<Bike className="size-5" />} label={t('navDelivery')} /> : <>
+            <MenuRow to="/account/addresses" icon={<MapPin className="size-5" />} label={t('myAddresses')} />
+            <MenuRow to="/orders" icon={<ReceiptText className="size-5" />} label={t('yourOrders')} value={counts.orders ? num(counts.orders) : undefined} />
+            <MenuRow to="/account/rewards" icon={<Gift className="size-5" />} label={t('rewards')} value={counts.rewards ? num(counts.rewards) : undefined} badge={counts.newRewards} />
+            <MenuRow to="/account/challenges" icon={<Trophy className="size-5" />} label={t('challenges')} value={counts.challenges ? `${num(counts.challenges)} ${t('ch_active')}` : undefined} />
+          </>}
           <MenuRow to="/notifications" icon={<Bell className="size-5" />} label={t('notifications')} badge={unread} />
         </Group>
 

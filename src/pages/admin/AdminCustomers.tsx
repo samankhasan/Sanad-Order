@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AtSign, Ban, BadgeCheck, Gift, KeyRound, Lock, Mail, MapPin, Pencil, Phone, Search, ShieldCheck, Trash2, UserPlus, UserRound, Home as HomeIcon } from 'lucide-react'
+import { AtSign, Ban, BadgeCheck, Gift, KeyRound, Lock, Mail, MapPin, Pencil, Phone, Search, ShieldCheck, Trash2, UserPlus, UserRound, Home as HomeIcon, Bike } from 'lucide-react'
 import { placeLabel } from '../../lib/iraq'
 import { usePrefs } from '../../context/PrefsContext'
 import PasswordMeter from '../../components/PasswordMeter'
@@ -107,7 +107,9 @@ function CreateMember({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     const bad = await checkNewPassword(f.password)
     if (bad) { setBusy(false); setPwIssue(bad); toast(t(bad), 'error'); return }
     try {
-      await account({ action: 'staff_create_user', ...f })
+      const r = await account({ action: 'staff_create_user', ...f })
+      // the account function gives staff roles; the driver role is set right after
+      if (f.role === 'driver' && r?.user_id) { const { error } = await supabase.from('profiles').update({ role: 'driver' }).eq('id', r.user_id); if (error) throw error }
       toast(t('memberCreated')); onSaved(); onClose()
     } catch (err) {
       const m = (err as Error).message
@@ -148,11 +150,11 @@ function CreateMember({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   )
 }
 
-const ROLES: Role[] = ['customer', 'operator', 'admin']
+const ROLES: Role[] = ['customer', 'driver', 'operator', 'admin']
 function RolePicker({ value, onChange, disabled }: { value: Role; onChange: (r: Role) => void; disabled?: boolean }) {
   const { t } = usePrefs()
   return (
-    <div className="grid grid-cols-3 gap-1 rounded-2xl surface-2 p-1">
+    <div className="grid grid-cols-4 gap-1 rounded-2xl surface-2 p-1">
       {ROLES.map(r => (
         <button type="button" key={r} disabled={disabled} onClick={() => onChange(r)}
           className={cn('min-h-11 rounded-xl px-2 text-xs font-bold transition disabled:opacity-50', value === r ? 'surface shadow' : 'text-2')}>{t(`role_${r}` as const)}</button>
@@ -270,6 +272,7 @@ export default function AdminCustomers() {
                   <p className="flex items-center gap-1.5 truncate font-extrabold">
                     <span className="truncate">{p.full_name || '—'}</span>
                     {p.role === 'admin' && <ShieldCheck className="size-4 shrink-0 text-emerald-600" />}
+                    {p.role === 'driver' && <span className="chip shrink-0 bg-blue-100 !py-0.5 text-[11px] text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Bike className="size-3" />{t('role_driver')}</span>}
                     {p.role === 'operator' && <span className="chip shrink-0 bg-sky-100 !py-0.5 text-[11px] text-sky-700 dark:bg-sky-950 dark:text-sky-300"><BadgeCheck className="size-3" />{t('role_operator')}</span>}
                     {isBlocked && <span className="chip shrink-0 bg-rose-100 !py-0.5 text-[11px] text-rose-700 dark:bg-rose-950 dark:text-rose-300">{t('blocked')}</span>}
                   </p>

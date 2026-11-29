@@ -5,10 +5,14 @@
 //
 // Actions (POST JSON, with the user's Authorization header):
 //   { action: "broadcast", title, body, image_url?, link?, target_user? }   admin only
-//   { action: "order_status", order_id }                                     staff (admin/operator) → notifies the customer
+//   { action: "order_status", order_id }                                     staff (admin/operator) or the order's driver → notifies the customer
 //   { action: "new_order", order_id }                                        order owner → notifies all staff
 //   { action: "support_message", message_id }                                message author → notifies all staff
 //   { action: "support_reply", message_id }                                  staff → notifies the member
+//   { action: "driver_accepted", order_id }                                  the order's driver → staff + customer ("driver X is coming")
+//   { action: "driver_released", order_id }                                  driver/staff → staff + all drivers (the order is free again)
+//   { action: "driver_delivered", order_id }                                 the order's driver → customer (delivered, please rate) + staff (amount)
+//   (order_status with status "ready" also tells every driver that an order waits for pickup)
 //   { action: "back_in_stock", product_id }                                  staff → push to members who asked to be told (the in-app
 //                                                                            notification itself is written by the products trigger)
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
@@ -29,10 +33,39 @@ const BACK_TEXT: Record<string, { title: string; body: string }> = {
 const REPLY_TEXT: Record<string, string> = { ku: 'وەڵامی نامەکەت درایەوە 💬', ar: 'تم الرد على رسالتك 💬', en: 'We replied to your message 💬' }
 
 const STATUS_TEXT: Record<string, Record<string, string>> = {
-  ku: { confirmed: 'داواکارییەکەت پەسەندکرا ✅', preparing: 'داواکارییەکەت ئامادە دەکرێت 📦', on_the_way: 'داواکارییەکەت لە ڕێگادایە 🚚', delivered: 'داواکارییەکەت گەیەندرا 🎉', cancelled: 'داواکارییەکەت هەڵوەشێنرایەوە', pending: 'داواکارییەکەت چاوەڕوانە' },
-  ar: { confirmed: 'تم تأكيد طلبك ✅', preparing: 'طلبك قيد التجهيز 📦', on_the_way: 'طلبك في الطريق 🚚', delivered: 'تم توصيل طلبك 🎉', cancelled: 'تم إلغاء طلبك', pending: 'طلبك قيد الانتظار' },
-  en: { confirmed: 'Your order was confirmed ✅', preparing: 'Your order is being prepared 📦', on_the_way: 'Your order is on the way 🚚', delivered: 'Your order was delivered 🎉', cancelled: 'Your order was cancelled', pending: 'Your order is pending' }
+  ku: { confirmed: 'داواکارییەکەت پەسەندکرا ✅', preparing: 'داواکارییەکەت ئامادە دەکرێت 📦', ready: 'داواکارییەکەت ئامادەیە و دەدرێت بە گەیەنەر 🛵', on_the_way: 'داواکارییەکەت لە ڕێگادایە 🚚', delivered: 'داواکارییەکەت گەیەندرا 🎉', cancelled: 'داواکارییەکەت هەڵوەشێنرایەوە', pending: 'داواکارییەکەت چاوەڕوانە' },
+  ar: { confirmed: 'تم تأكيد طلبك ✅', preparing: 'طلبك قيد التجهيز 📦', ready: 'طلبك جاهز وسيُسلَّم لمندوب التوصيل 🛵', on_the_way: 'طلبك في الطريق 🚚', delivered: 'تم توصيل طلبك 🎉', cancelled: 'تم إلغاء طلبك', pending: 'طلبك قيد الانتظار' },
+  en: { confirmed: 'Your order was confirmed ✅', preparing: 'Your order is being prepared 📦', ready: 'Your order is ready and goes to a driver 🛵', on_the_way: 'Your order is on the way 🚚', delivered: 'Your order was delivered 🎉', cancelled: 'Your order was cancelled', pending: 'Your order is pending' }
 }
+
+// delivery texts, by the reader's language
+const D: Record<string, Record<string, (a: Record<string, string>) => [string, string]>> = {
+  ku: {
+    newJob: a => [`🛵 داواکاری بۆ گەیاندن #${a.no}`, `${a.city} · ${a.total} — یەکەم کەس وەریبگرێت دەیبات`],
+    accepted: a => [`🛵 ${a.driver} دێت بۆ #${a.no}`, 'گەیەنەر داواکارییەکەی وەرگرت. کە گەیشت، ڕادەستکردن پەسەند بکە.'],
+    yourDriver: a => [`Sanad Order #${a.no}`, `🛵 ${a.driver} داواکارییەکەت دەگەیەنێت`],
+    released: a => [`↩️ #${a.no} ئازاد کرایەوە`, `${a.driver} داواکارییەکەی بەجێهێشت؛ بۆ گەیەنەرانی تر نێردرایەوە`],
+    delivered: a => [`Sanad Order #${a.no}`, 'داواکارییەکەت گەیەندرا 🎉 تکایە هەڵسەنگاندنی گەیاندن بکە ⭐'],
+    deliveredStaff: a => [`✅ #${a.no} گەیەندرا`, `${a.driver} · وەرگیرا: ${a.amount}`]
+  },
+  ar: {
+    newJob: a => [`🛵 طلب للتوصيل #${a.no}`, `${a.city} · ${a.total} — أول من يقبله يوصله`],
+    accepted: a => [`🛵 ${a.driver} قادم لـ #${a.no}`, 'قبل المندوب الطلب. عند وصوله أكّد التسليم.'],
+    yourDriver: a => [`Sanad Order #${a.no}`, `🛵 ${a.driver} سيوصل طلبك`],
+    released: a => [`↩️ #${a.no} متاح مجدداً`, `${a.driver} ترك الطلب؛ أُرسل لبقية المندوبين`],
+    delivered: a => [`Sanad Order #${a.no}`, 'تم توصيل طلبك 🎉 قيّم التوصيل من فضلك ⭐'],
+    deliveredStaff: a => [`✅ #${a.no} تم التوصيل`, `${a.driver} · المستلم: ${a.amount}`]
+  },
+  en: {
+    newJob: a => [`🛵 Order to deliver #${a.no}`, `${a.city} · ${a.total} — first to accept takes it`],
+    accepted: a => [`🛵 ${a.driver} is coming for #${a.no}`, 'A driver accepted the order. Confirm the handover when they arrive.'],
+    yourDriver: a => [`Sanad Order #${a.no}`, `🛵 ${a.driver} is delivering your order`],
+    released: a => [`↩️ #${a.no} is free again`, `${a.driver} gave the order back; sent to the other drivers`],
+    delivered: a => [`Sanad Order #${a.no}`, 'Your order was delivered 🎉 Please rate the delivery ⭐'],
+    deliveredStaff: a => [`✅ #${a.no} delivered`, `${a.driver} · collected: ${a.amount}`]
+  }
+}
+const iqd = (n: unknown) => `${Number(n ?? 0).toLocaleString('en-US')} IQD`
 
 // ---------- Google OAuth access token from the service account ----------
 let cached: { token: string; exp: number } | null = null
@@ -131,6 +164,29 @@ Deno.serve(async req => {
     const staffIds = async () => ((await admin.from('profiles').select('id').in('role', ['admin', 'operator']).is('blocked_at', null)).data ?? []).map(a => a.id)
     const body = await req.json()
 
+    // in-app notification + push to these members, each in their own language
+    async function tellUsers(ids: string[], kind: string, a: Record<string, string>, link: string) {
+      if (!ids.length) return 0
+      const { data: ps } = await admin.from('profiles').select('id, lang').in('id', ids)
+      let sent = 0
+      for (const lang of ['ku', 'ar', 'en']) {
+        const group = (ps ?? []).filter(p => (D[p.lang] ? p.lang : 'ku') === lang).map(p => p.id)
+        if (!group.length) continue
+        const [title, text] = D[lang][kind](a)
+        await admin.from('notifications').insert(group.map(id => ({ title, body: text, link, target_user: id, created_by: u!.user!.id })))
+        const { data: rows } = await admin.from('push_tokens').select('token').in('user_id', group)
+        sent += (await pushToTokens(admin, (rows ?? []).map(x => x.token), { title, body: text, link })).sent
+      }
+      return sent
+    }
+    // an order waits for a driver → every active driver (except the one who just gave it back)
+    // deno-lint-ignore no-explicit-any
+    async function tellDrivers(o: any, except?: string) {
+      const ids = ((await admin.from('profiles').select('id').eq('role', 'driver').is('blocked_at', null)).data ?? []).map(d => d.id).filter(id => id !== except)
+      const city = o.delivery?.city || o.profiles?.city || ''
+      return tellUsers(ids, 'newJob', { no: String(o.order_no), city, total: iqd(o.total) }, '/delivery')
+    }
+
     if (body.action === 'broadcast') {
       if (!isAdmin) return json({ error: 'forbidden' }, 403)
       const title = String(body.title ?? '').trim().slice(0, 120)
@@ -152,9 +208,10 @@ Deno.serve(async req => {
     }
 
     if (body.action === 'order_status') {
-      if (!isStaff) return json({ error: 'forbidden' }, 403)
-      const { data: o } = await admin.from('orders').select('id, order_no, status, user_id').eq('id', body.order_id).single()
+      const { data: o } = await admin.from('orders').select('id, order_no, status, user_id, driver_id, total, delivery, profiles(city)').eq('id', body.order_id).single()
       if (!o) return json({ error: 'not_found' }, 404)
+      if (!isStaff && !(o.driver_id && o.driver_id === me?.id && !me?.blocked_at)) return json({ error: 'forbidden' }, 403)
+      if (o.status === 'ready' && !o.driver_id) await tellDrivers(o)
       const { data: p } = await admin.from('profiles').select('lang').eq('id', o.user_id).single()
       const lang = (p?.lang && STATUS_TEXT[p.lang]) ? p.lang : 'ku'
       const title = `Sanad Order #${o.order_no}`
@@ -164,6 +221,30 @@ Deno.serve(async req => {
       const { data: rows } = await admin.from('push_tokens').select('token').eq('user_id', o.user_id)
       const r = await pushToTokens(admin, (rows ?? []).map(x => x.token), { title, body: text, link, notification_id: n?.id })
       return json({ ok: true, ...r })
+    }
+
+    if (body.action === 'driver_accepted' || body.action === 'driver_released' || body.action === 'driver_delivered') {
+      const { data: o } = await admin.from('orders').select('id, order_no, status, user_id, driver_id, total, collected_amount, delivery, profiles(city)').eq('id', body.order_id).single()
+      if (!o) return json({ error: 'not_found' }, 404)
+      const { data: drv } = await admin.from('profiles').select('full_name').eq('id', u.user.id).single()
+      const a = { no: String(o.order_no), driver: drv?.full_name || '—', amount: iqd(o.collected_amount) }
+      const link = `/orders/${o.id}`
+      let sent = 0
+      if (body.action === 'driver_accepted') {
+        if (o.driver_id !== u.user.id) return json({ error: 'forbidden' }, 403)
+        sent += await tellUsers(await staffIds(), 'accepted', a, link)
+        sent += await tellUsers([o.user_id], 'yourDriver', a, link)
+      } else if (body.action === 'driver_released') {
+        if (!isStaff && me?.role !== 'driver') return json({ error: 'forbidden' }, 403)
+        if (o.driver_id || o.status !== 'ready') return json({ ok: true, sent: 0 })
+        if (!isStaff) sent += await tellUsers(await staffIds(), 'released', a, link)
+        await tellDrivers(o, u.user.id)
+      } else {
+        if (o.driver_id !== u.user.id || o.status !== 'delivered') return json({ error: 'forbidden' }, 403)
+        sent += await tellUsers([o.user_id], 'delivered', a, link)
+        sent += await tellUsers(await staffIds(), 'deliveredStaff', a, link)
+      }
+      return json({ ok: true, sent })
     }
 
     if (body.action === 'new_order') {

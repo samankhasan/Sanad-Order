@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Globe, Home, ShoppingBag, UserRound, LayoutDashboard, WifiOff } from 'lucide-react'
+import { Bell, Bike, Globe, Home, ShoppingBag, UserRound, LayoutDashboard, WifiOff } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
 import { COMPANY_WEBSITE } from '../lib/contact'
@@ -7,17 +7,21 @@ import { useEffect, useState } from 'react'
 import { usePrefs } from '../context/PrefsContext'
 import { useCart } from '../context/CartContext'
 import { useAuth } from '../context/AuthContext'
+import { useNotifications } from '../context/NotificationsContext'
 import { assetUrl } from '../lib/format'
 import { initBackButton } from '../lib/native'
 import UpdateBanner from './UpdateBanner'
 import RewardCelebration from './RewardCelebration'
 
-const ROOTS = ['/', '/cart', '/account', '/admin']
+const ROOTS = ['/', '/cart', '/account', '/admin', '/delivery', '/notifications']
 
 export default function AppShell() {
   const { t } = usePrefs()
   const { count } = useCart()
-  const { isStaff } = useAuth()
+  const { isStaff, isDriver } = useAuth()
+  const { unread } = useNotifications()
+  // a driver's home is the delivery screen
+  const home = isDriver ? '/delivery' : '/'
   const { pathname } = useLocation()
   const nav = useNavigate()
   const [online, setOnline] = useState(navigator.onLine)
@@ -33,17 +37,22 @@ export default function AppShell() {
   useEffect(() => {
     let off = () => {}
     initBackButton(
-      () => { const p = window.location.hash.replace(/^#/, ''); return p === '' || p === '/' },
+      () => { const p = window.location.hash.replace(/^#/, ''); return p === '' || p === '/' || p === home },
       () => {
         const p = window.location.hash.replace(/^#/, '') || '/'
-        if (ROOTS.includes(p)) nav('/', { replace: true })
+        if (ROOTS.includes(p)) nav(home, { replace: true })
         else nav(-1)
       }
     ).then(f => { off = f })
     return () => off()
-  }, [nav])
+  }, [nav, home])
 
-  const tabs = [
+  // drivers see only their work: deliveries, notifications, profile
+  const tabs = isDriver ? [
+    { to: '/delivery', icon: Bike, label: t('navDelivery') },
+    { to: '/notifications', icon: Bell, label: t('notifications'), badge: unread },
+    { to: '/account', icon: UserRound, label: t('profile') }
+  ] : [
     { to: '/', icon: Home, label: t('home'), end: true },
     { to: '/cart', icon: ShoppingBag, label: t('cart'), badge: count },
     ...(isStaff ? [{ to: '/admin', icon: LayoutDashboard, label: t('admin') }] : []),
@@ -79,7 +88,7 @@ export default function AppShell() {
     </NavLink>
   ))
   // website sits just before "profile"
-  const items = [...links.slice(0, -1), website, links[links.length - 1]]
+  const items = isDriver ? links : [...links.slice(0, -1), website, links[links.length - 1]]
 
   return (
     <div className="with-rail min-h-dvh">
