@@ -6,32 +6,10 @@ import { useAuth } from './AuthContext'
 import { usePrefs } from './PrefsContext'
 import { refreshPush } from '../lib/push'
 import type { AppNotification } from '../lib/types'
+import { playSound, type SoundKind } from '../lib/alertSound'
 
-const sounds: Record<string, HTMLAudioElement> = {}
-// Browsers and Android WebViews only let a page play sound after the user has touched it once:
-// on the first tap, load both sounds and play them silently so later alerts can sound right away.
-if (typeof window !== 'undefined') {
-  const unlock = () => {
-    for (const kind of ['notify', 'delivery']) {
-      try {
-        const a = sounds[kind] ??= new Audio(`${import.meta.env.BASE_URL}sounds/${kind}.mp3`)
-        a.muted = true
-        a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false }).catch(() => { a.muted = false })
-      } catch { /* ignore */ }
-    }
-    window.removeEventListener('pointerdown', unlock); window.removeEventListener('keydown', unlock)
-  }
-  window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock)
-}
-/** in-app sound; orders to deliver (link /delivery) get the loud "beep-beep" */
-function playNotifySound(kind: 'notify' | 'delivery' = 'notify') {
-  try {
-    const a = sounds[kind] ??= new Audio(`${import.meta.env.BASE_URL}sounds/${kind}.mp3`)
-    a.muted = false
-    a.currentTime = 0
-    a.play().catch(() => {})
-  } catch { /* ignore */ }
-}
+// orders to deliver (link /delivery) get the loud "toot-toot"; everything else the normal sound
+const playNotifySound = (kind: SoundKind) => { playSound(kind).catch(() => {}) }
 
 interface Ctx {
   items: AppNotification[] | null
@@ -67,7 +45,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         if (n.target_user && n.target_user !== uid) return
         setItems(list => [n, ...(list ?? []).filter(x => x.id !== n.id)])
         setBanner(n)
-        playNotifySound(n.link === '/delivery' ? 'delivery' : 'notify')
+        // the delivery screen rings by itself (repeating until the driver looks); elsewhere one alert
+        if (!(n.link === '/delivery' && window.location.hash.startsWith('#/delivery'))) playNotifySound(n.link === '/delivery' ? 'delivery' : 'notify')
         setTimeout(() => setBanner(b => (b?.id === n.id ? null : b)), 5000)
       })
       .subscribe()

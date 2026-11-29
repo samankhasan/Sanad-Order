@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Banknote, Bike, CheckCircle2, ChevronLeft, Clock, HandCoins, MapPin, Phone, Star, Timer, Users } from 'lucide-react'
+import { Banknote, BellOff, Bike, CheckCircle2, ChevronLeft, Clock, HandCoins, MapPin, Phone, Star, Timer, Users } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
@@ -15,6 +15,8 @@ interface Driver {
   id: string; full_name: string | null; phone: string | null; avatar_url: string | null; online: boolean; blocked: boolean
   cash: number; collected_total: number; settled_total: number; delivered: number; delivered_today: number; active: number
   avg_minutes: number | null; rating_avg: number | null; rating_count: number; last_seen: string | null; last_settled: string | null
+  /** has at least one device registered for notifications */
+  push: boolean
 }
 interface Detail {
   orders: { id: string; order_no: number; status: OrderStatus; total: number; collected: number | null; accepted_at: string | null; picked_up_at: string | null; delivered_at: string | null; customer: string | null; city: string | null; rating: { app: number; delivery: number; trust: number; comment: string | null } | null }[]
@@ -83,6 +85,7 @@ export default function AdminDrivers() {
                   <p className="truncate text-lg font-extrabold">{d.full_name || '—'}</p>
                   <p className={cn('text-xs font-bold', d.online ? 'text-emerald-600' : 'text-2')}>{d.online ? t('drvOnline') : t('drvOffline')}
                     {d.last_seen && <span className="font-semibold text-2"> · <MapPin className="inline size-3" /> {dateTime(d.last_seen, lang)}</span>}</p>
+                  {!d.push && <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"><BellOff className="size-3" />{t('drvNoPush')}</p>}
                 </div>
                 {tel && <a href={`tel:+${tel}`} aria-label={t('dlvCall')} className="grid size-11 shrink-0 place-items-center rounded-2xl bg-emerald-600 text-white"><Phone className="size-5" /></a>}
               </div>
