@@ -39,6 +39,7 @@ export default function AdminLayout() {
     ] },
     { key: 'people', label: t('grpPeople'), icon: Users, tabs: [
       { to: '/admin/customers', label: t('customers') },
+      { to: '/admin/drivers', label: t('navDrivers') },
       { to: '/admin/support', label: t('messages') },
       { to: '/admin/challenges', label: t('challenges') },
       { to: '/admin/notify', label: t('notifications') }

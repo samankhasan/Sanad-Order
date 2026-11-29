@@ -7,12 +7,13 @@ import { usePrefs } from './PrefsContext'
 import { refreshPush } from '../lib/push'
 import type { AppNotification } from '../lib/types'
 
-let audio: HTMLAudioElement | null = null
-function playNotifySound() {
+const sounds: Record<string, HTMLAudioElement> = {}
+/** in-app sound; orders to deliver (link /delivery) get the loud "beep-beep" */
+function playNotifySound(kind: 'notify' | 'delivery' = 'notify') {
   try {
-    audio ??= new Audio(`${import.meta.env.BASE_URL}sounds/notify.mp3`)
-    audio.currentTime = 0
-    audio.play().catch(() => {})
+    const a = sounds[kind] ??= new Audio(`${import.meta.env.BASE_URL}sounds/${kind}.mp3`)
+    a.currentTime = 0
+    a.play().catch(() => {})
   } catch { /* ignore */ }
 }
 
@@ -50,7 +51,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
         if (n.target_user && n.target_user !== uid) return
         setItems(list => [n, ...(list ?? []).filter(x => x.id !== n.id)])
         setBanner(n)
-        playNotifySound()
+        playNotifySound(n.link === '/delivery' ? 'delivery' : 'notify')
         setTimeout(() => setBanner(b => (b?.id === n.id ? null : b)), 5000)
       })
       .subscribe()

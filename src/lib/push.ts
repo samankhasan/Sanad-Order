@@ -55,6 +55,8 @@ export async function enablePush(navigate: (path: string) => void): Promise<Push
     // Android channels are immutable: a new id carries the Sanad sound (res/raw/sanad_notify.mp3)
     await PushNotifications.deleteChannel({ id: 'sanad_default' }).catch(() => {})
     await PushNotifications.createChannel({ id: CHANNEL_ID, name: 'Sanad Order', description: 'Orders & offers', importance: 5, sound: 'sanad_notify.mp3', vibration: true, lights: true, lightColor: '#0284D6', visibility: 1 }).catch(() => {})
+    // drivers: a separate, loud "beep-beep" channel for new orders to deliver (res/raw/sanad_delivery.mp3)
+    await PushNotifications.createChannel({ id: 'sanad_delivery', name: 'Sanad Delivery', description: 'New orders to deliver', importance: 5, sound: 'sanad_delivery.mp3', vibration: true, lights: true, lightColor: '#2563EB', visibility: 1 }).catch(() => {})
     await PushNotifications.removeAllListeners()
     await PushNotifications.addListener('registration', t => saveToken(t.value, Capacitor.getPlatform() as 'android' | 'ios'))
     await PushNotifications.addListener('registrationError', e => { lastPushError = String(e.error); console.error('push registration', e) })
