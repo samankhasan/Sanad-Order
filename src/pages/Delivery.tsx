@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
-import { Banknote, Bike, CheckCircle2, Clock, LocateFixed, LocateOff, MapPin, MessageCircle, Navigation, Package, Phone, Store, Undo2 } from 'lucide-react'
+import { Banknote, Bike, CheckCircle2, Clock, LocateFixed, LocateOff, MapPin, MessageCircle, Moon, Navigation, Package, Phone, Power, Store, Undo2 } from 'lucide-react'
 import { usePrefs } from '../context/PrefsContext'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -34,11 +34,14 @@ export default function Delivery() {
   const [tab, setTab] = useState<'available' | 'mine' | 'done'>('available')
   const [busy, setBusy] = useState<string | null>(null)
   const [amounts, setAmounts] = useState<Record<string, string>>({})
+  // on/off duty and the cash this driver holds (not yet handed to the company)
+  const [status, setStatus] = useState<{ online: boolean; cash: number } | null>(null)
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('driver_board')
+    const [{ data, error }, st] = await Promise.all([supabase.rpc('driver_board'), supabase.rpc('driver_status')])
     if (error) { setError(error.message); return }
     setError(null); setBoard(data as Board)
+    if (st.data) setStatus(st.data as { online: boolean; cash: number })
   }, [])
   useEffect(() => {
     load()
@@ -50,6 +53,15 @@ export default function Delivery() {
   useEffect(() => { if (board?.mine.length && tab === 'available' && !board.available.length) setTab('mine') }, [board]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { state: share, pos } = useShareLocation(!!board?.mine.length)
+
+  async function toggleDuty() {
+    if (!status) return
+    setBusy('duty')
+    const { error } = await supabase.rpc('driver_set_online', { p_online: !status.online })
+    setBusy(null)
+    if (error) { toast(error.message, 'error'); return }
+    setStatus({ ...status, online: !status.online })
+  }
 
   async function accept(o: Avail) {
     setBusy(o.id)
@@ -86,9 +98,9 @@ export default function Delivery() {
 
   const today = useMemo(() => {
     const d0 = new Date(); d0.setHours(0, 0, 0, 0)
-    const list = board?.done.filter(d => new Date(d.delivered_at) >= d0) ?? []
-    return { n: list.length, cash: list.reduce((s, d) => s + Number(d.collected ?? 0), 0) }
+    return board?.done.filter(d => new Date(d.delivered_at) >= d0).length ?? 0
   }, [board])
+  const online = status?.online ?? true
 
   const tabs = [
     { k: 'available' as const, label: t('dlvAvailable'), n: board?.available.length ?? 0 },
@@ -102,17 +114,32 @@ export default function Delivery() {
         right={profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="size-10 rounded-full object-cover" /> : <span className="grid size-10 place-items-center rounded-full bg-blue-600 text-white"><Bike className="size-5" /></span>} />
       <PullToRefresh onRefresh={load}>
         <div className="page-narrow px-g space-y-4 pb-6">
+          {/* on / off duty: off = no new-order alerts, waiting list hidden */}
+          <button onClick={toggleDuty} disabled={!status || busy === 'duty'} aria-pressed={online}
+            className={cn('flex w-full items-center gap-3 rounded-3xl p-4 text-start transition active:scale-[.99]', online ? 'bg-emerald-50 text-emerald-900 ring-2 ring-emerald-500/40 dark:bg-emerald-500/10 dark:text-emerald-200' : 'surface-2 text-2')}>
+            <span className={cn('grid size-12 shrink-0 place-items-center rounded-2xl text-white', online ? 'bg-emerald-500' : 'bg-gray-400 dark:bg-gray-600')}>
+              {busy === 'duty' ? <Spinner className="size-5" /> : online ? <Power className="size-6" /> : <Moon className="size-6" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-extrabold">{online ? t('dlvOnDuty') : t('dlvOffDuty')}</span>
+              {!online && <span className="block text-xs font-semibold">{t('dlvOffHint')}</span>}
+            </span>
+            <span className={cn('relative h-8 w-14 shrink-0 rounded-full transition', online ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600')}>
+              <span className={cn('absolute top-1 size-6 rounded-full bg-white shadow transition-all', online ? 'start-7' : 'start-1')} />
+            </span>
+          </button>
+
           {/* today */}
           <section className="grid grid-cols-2 gap-3">
             <div className="rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-4 text-white shadow-lg shadow-blue-600/20">
               <CheckCircle2 className="size-5 opacity-80" />
-              <p className="mt-2 text-2xl font-black tabular-nums" dir="ltr">{today.n}</p>
+              <p className="mt-2 text-2xl font-black tabular-nums" dir="ltr">{today}</p>
               <p className="text-xs font-semibold opacity-80">{t('dlvTodayCount')}</p>
             </div>
             <div className="rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 p-4 text-white shadow-lg shadow-emerald-600/20">
               <Banknote className="size-5 opacity-80" />
-              <p className="mt-2 truncate text-xl font-black tabular-nums" dir="ltr">{money(today.cash, lang)}</p>
-              <p className="text-xs font-semibold opacity-80">{t('dlvTodayCash')}</p>
+              <p className="mt-2 truncate text-xl font-black tabular-nums" dir="ltr">{money(Number(status?.cash ?? 0), lang)}</p>
+              <p className="text-xs font-semibold opacity-80">{t('dlvCashOnHand')}</p>
             </div>
           </section>
 
@@ -133,7 +160,8 @@ export default function Delivery() {
           {!board && !error && <div className="space-y-3"><Skeleton className="h-40 rounded-3xl" /><Skeleton className="h-40 rounded-3xl" /></div>}
 
           {/* waiting for a driver */}
-          {board && tab === 'available' && (board.available.length === 0
+          {board && tab === 'available' && !online && <EmptyState icon={<Moon className="size-9" />} title={t('dlvOffDuty')} hint={t('dlvOffHint')} />}
+          {board && tab === 'available' && online && (board.available.length === 0
             ? <EmptyState icon={<Package className="size-9" />} title={t('dlvAvailable')} hint={t('dlvEmptyAvailable')} />
             : <ul className="space-y-3">
               {board.available.map(o => {

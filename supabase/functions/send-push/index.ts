@@ -98,7 +98,8 @@ async function accessToken(sa: { client_email: string; private_key: string }) {
   return cached.token
 }
 
-type Msg = { title: string; body: string; image_url?: string | null; link?: string | null; notification_id?: string }
+// channel/sound: drivers' new-order alert uses its own loud channel (res/raw/sanad_delivery.mp3)
+type Msg = { title: string; body: string; image_url?: string | null; link?: string | null; notification_id?: string; channel?: string; sound?: string }
 
 async function pushToTokens(admin: ReturnType<typeof createClient>, tokens: string[], m: Msg) {
   const raw = Deno.env.get('FIREBASE_SERVICE_ACCOUNT')
@@ -120,7 +121,7 @@ async function pushToTokens(admin: ReturnType<typeof createClient>, tokens: stri
             token,
             notification: { title: m.title, body: m.body, ...(m.image_url ? { image: m.image_url } : {}) },
             data,
-            android: { priority: 'HIGH', notification: { channel_id: 'sanad_alerts', sound: 'sanad_notify', default_vibrate_timings: true, notification_priority: 'PRIORITY_HIGH' } },
+            android: { priority: 'HIGH', notification: { channel_id: m.channel ?? 'sanad_alerts', sound: m.sound ?? 'sanad_notify', default_vibrate_timings: true, notification_priority: 'PRIORITY_MAX' } },
             apns: { payload: { aps: { sound: 'default' } } },
             webpush: { notification: { icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' } }
           }
@@ -165,7 +166,7 @@ Deno.serve(async req => {
     const body = await req.json()
 
     // in-app notification + push to these members, each in their own language
-    async function tellUsers(ids: string[], kind: string, a: Record<string, string>, link: string) {
+    async function tellUsers(ids: string[], kind: string, a: Record<string, string>, link: string, loud = false) {
       if (!ids.length) return 0
       const { data: ps } = await admin.from('profiles').select('id, lang').in('id', ids)
       let sent = 0
@@ -175,16 +176,16 @@ Deno.serve(async req => {
         const [title, text] = D[lang][kind](a)
         await admin.from('notifications').insert(group.map(id => ({ title, body: text, link, target_user: id, created_by: u!.user!.id })))
         const { data: rows } = await admin.from('push_tokens').select('token').in('user_id', group)
-        sent += (await pushToTokens(admin, (rows ?? []).map(x => x.token), { title, body: text, link })).sent
+        sent += (await pushToTokens(admin, (rows ?? []).map(x => x.token), { title, body: text, link, ...(loud ? { channel: 'sanad_delivery', sound: 'sanad_delivery' } : {}) })).sent
       }
       return sent
     }
-    // an order waits for a driver → every active driver (except the one who just gave it back)
+    // an order waits for a driver → every driver on duty (except the one who just gave it back), with the loud delivery alert
     // deno-lint-ignore no-explicit-any
     async function tellDrivers(o: any, except?: string) {
-      const ids = ((await admin.from('profiles').select('id').eq('role', 'driver').is('blocked_at', null)).data ?? []).map(d => d.id).filter(id => id !== except)
+      const ids = ((await admin.from('profiles').select('id').eq('role', 'driver').eq('driver_online', true).is('blocked_at', null)).data ?? []).map(d => d.id).filter(id => id !== except)
       const city = o.delivery?.city || o.profiles?.city || ''
-      return tellUsers(ids, 'newJob', { no: String(o.order_no), city, total: iqd(o.total) }, '/delivery')
+      return tellUsers(ids, 'newJob', { no: String(o.order_no), city, total: iqd(o.total) }, '/delivery', true)
     }
 
     if (body.action === 'broadcast') {
