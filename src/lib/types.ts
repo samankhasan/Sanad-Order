@@ -13,6 +13,8 @@ export interface Profile {
   lang?: 'ku' | 'ar' | 'en'
   notifications_seen_at?: string
   blocked_at?: string | null
+  /** the company owner (CEO): no other admin can change, block or remove this account */
+  is_owner?: boolean
   avatar_url?: string | null
   created_at: string
 }

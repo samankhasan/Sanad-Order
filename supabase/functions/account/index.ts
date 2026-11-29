@@ -5,6 +5,7 @@
 //   { action: "admin_set_email", user_id, email }            admin only: change the member's sign-in e-mail
 //   { action: "admin_block", user_id, blocked }              admin only: block / unblock (auth ban + profiles.blocked_at + devices/IPs/phone/e-mail)
 //   { action: "admin_delete_user", user_id }                 admin only: permanently delete a member (orders cascade)
+//   Owner (CEO) account: no admin_* action may target it, and it cannot delete itself.
 //   { action: "staff_create_user", full_name, username, phone, email?, password, city, address, role? }
 //                                                            admin or operator: create a member (only admins may give a staff role)
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
@@ -41,6 +42,9 @@ Deno.serve(async req => {
     const body = await req.json()
 
     if (body.action === 'delete_me') {
+      // the owner (CEO) account cannot be deleted from the app
+      const { data: self } = await admin.from('profiles').select('is_owner').eq('id', u.user.id).single()
+      if (self?.is_owner) return json({ error: 'owner_protected' }, 403)
       const { error } = await admin.auth.admin.deleteUser(u.user.id) // profile, orders, tokens cascade
       if (error) throw error
       return json({ ok: true })
@@ -51,7 +55,7 @@ Deno.serve(async req => {
     if (String(body.action).startsWith('staff_') && (!['admin', 'operator'].includes(me?.role ?? '') || me?.blocked_at)) return json({ error: 'forbidden' }, 403)
 
     if (body.action === 'staff_create_user') {
-      const role = me?.role === 'admin' && ['customer', 'operator', 'admin'].includes(body.role) ? String(body.role) : 'customer'
+      const role = me?.role === 'admin' && ['customer', 'driver', 'operator', 'admin'].includes(body.role) ? String(body.role) : 'customer'
       const username = String(body.username ?? '').trim().toLowerCase()
       const password = String(body.password ?? '')
       const fullName = String(body.full_name ?? '').trim()
@@ -79,6 +83,11 @@ Deno.serve(async req => {
       return json({ ok: true, user_id: created.user.id })
     }
     const target = String(body.user_id ?? '')
+    // the owner (CEO): no other admin may read, change, block or delete this account
+    if (target && target !== u.user.id && String(body.action).startsWith('admin_')) {
+      const { data: t } = await admin.from('profiles').select('is_owner').eq('id', target).single()
+      if (t?.is_owner) return json({ error: 'owner_protected' }, 403)
+    }
     // activity log for admin actions done here (they bypass the database triggers, which only see the signed-in user)
     const audit = async (action: string, entity_id: string, label?: string | null) => {
       const name = label ?? (await admin.from('profiles').select('full_name').eq('id', entity_id).single()).data?.full_name ?? null
