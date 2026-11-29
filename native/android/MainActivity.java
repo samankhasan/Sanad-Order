@@ -34,6 +34,11 @@ public class MainActivity extends BridgeActivity {
             window.setStatusBarContrastEnforced(false);
             window.setNavigationBarContrastEnforced(false);
         }
+
+        // In-app alerts (e.g. the drivers' "toot-toot" for a new order) must sound without a tap first.
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);
+        }
     }
 
     /** Tells the web app which store installed it ("com.android.vending" = Google Play), so the

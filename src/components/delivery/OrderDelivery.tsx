@@ -33,7 +33,8 @@ export default function OrderDelivery({ order, staff, mine, onChanged }: { order
   const [form, setForm] = useState({ app: 0, delivery: 0, trust: 0, comment: '' })
   const [, tick] = useState(0)
 
-  const live = order.status === 'on_the_way' || (staff && order.status === 'ready')
+  // from the moment the driver accepts at the warehouse (ready) until delivered, his position is live
+  const live = order.status === 'ready' || order.status === 'on_the_way'
   const loadDriver = useCallback(async () => {
     if (!order.driver_id) { setDriver(null); return }
     const { data } = await supabase.rpc('order_driver', { p_order: order.id })
@@ -52,13 +53,6 @@ export default function OrderDelivery({ order, staff, mine, onChanged }: { order
       .then(({ data }) => setRating((data as Rating) ?? null))
   }, [order.id, order.status])
 
-  async function handover() {
-    setBusy('handover')
-    const { error } = await supabase.rpc('confirm_pickup', { p_order: order.id })
-    setBusy(null)
-    if (error) { toast(error.message, 'error'); return }
-    toast(t('saved')); notify({ action: 'order_status', order_id: order.id }); onChanged()
-  }
   async function removeDriver() {
     if (!confirm(`${t('removeDriver')}?`)) return
     setBusy('remove')
@@ -76,7 +70,7 @@ export default function OrderDelivery({ order, staff, mine, onChanged }: { order
     setRating(data as Rating); toast(t('rateThanks'))
   }
 
-  const showsDelivery = ['ready', 'on_the_way', 'delivered'].includes(order.status)
+  const showsDelivery = ['ready', 'on_the_way', 'delivered'].includes(order.status) || (staff && order.status === 'preparing')
   if (!showsDelivery) return null
   const tel = String(driver?.phone ?? '').replace(/\D/g, '')
   const dest = order.delivery?.lat != null && order.delivery?.lng != null ? { lat: order.delivery.lat, lng: order.delivery.lng } : null
@@ -86,7 +80,7 @@ export default function OrderDelivery({ order, staff, mine, onChanged }: { order
   return (
     <>
       {/* no driver yet (staff) */}
-      {staff && order.status === 'ready' && !order.driver_id && (
+      {staff && ['preparing', 'ready'].includes(order.status) && !order.driver_id && (
         <section className="no-print flex items-center gap-3 rounded-3xl bg-orange-50 p-4 text-orange-900 dark:bg-orange-500/10 dark:text-orange-200">
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-orange-500 text-white"><Hourglass className="size-5" /></span>
           <p className="text-sm font-bold">{t('noDriverYet')}</p>
@@ -96,7 +90,7 @@ export default function OrderDelivery({ order, staff, mine, onChanged }: { order
       {/* the driver */}
       {order.driver_id && driver && (mine || staff) && order.status !== 'delivered' && (
         <section className="card no-print overflow-hidden">
-          {order.status === 'on_the_way' || (staff && loc) ? (
+          {live || (staff && loc) ? (
             <div className="relative">
               {loc ? (
                 <Suspense fallback={<Skeleton className="h-60 w-full rounded-none" />}>
@@ -126,11 +120,7 @@ export default function OrderDelivery({ order, staff, mine, onChanged }: { order
           </div>
           {staff && order.status === 'ready' && (
             <div className="space-y-2 border-t border-theme p-4">
-              <p className="text-xs font-semibold text-2">✅ {t('driverComing')}{order.driver_accepted_at && ` · ${dateTime(order.driver_accepted_at, lang)}`}</p>
-              <button disabled={!!busy} onClick={handover} className="btn min-h-13 w-full bg-blue-600 text-[15px] text-white">
-                {busy === 'handover' ? <Spinner className="size-5" /> : <CheckCircle2 className="size-5" />}{t('confirmHandover')}
-              </button>
-              <p className="text-[11px] leading-5 text-2">{t('confirmHandoverHint')}</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-2"><CheckCircle2 className="size-4 text-emerald-600" />{t('driverComing')}{order.driver_accepted_at && ` · ${dateTime(order.driver_accepted_at, lang)}`}</p>
               <button disabled={!!busy} onClick={removeDriver} className="btn btn-ghost min-h-11 w-full text-sm text-rose-600">{busy === 'remove' ? <Spinner className="size-4" /> : <UserMinus className="size-4" />}{t('removeDriver')}</button>
             </div>
           )}

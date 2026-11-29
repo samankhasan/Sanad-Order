@@ -12,7 +12,7 @@
 //   { action: "driver_accepted", order_id }                                  the order's driver → staff + customer ("driver X is coming")
 //   { action: "driver_released", order_id }                                  driver/staff → staff + all drivers (the order is free again)
 //   { action: "driver_delivered", order_id }                                 the order's driver → customer (delivered, please rate) + staff (amount)
-//   (order_status with status "ready" also tells every driver that an order waits for pickup)
+//   (order_status with status "preparing" or "ready" also alerts every driver on duty: an order waits at the warehouse)
 //   { action: "back_in_stock", product_id }                                  staff → push to members who asked to be told (the in-app
 //                                                                            notification itself is written by the products trigger)
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
@@ -41,24 +41,24 @@ const STATUS_TEXT: Record<string, Record<string, string>> = {
 // delivery texts, by the reader's language
 const D: Record<string, Record<string, (a: Record<string, string>) => [string, string]>> = {
   ku: {
-    newJob: a => [`🛵 داواکاری بۆ گەیاندن #${a.no}`, `${a.city} · ${a.total} — یەکەم کەس وەریبگرێت دەیبات`],
-    accepted: a => [`🛵 ${a.driver} دێت بۆ #${a.no}`, 'گەیەنەر داواکارییەکەی وەرگرت. کە گەیشت، ڕادەستکردن پەسەند بکە.'],
+    newJob: a => [`🛵 داواکاری بۆ گەیاندن #${a.no}`, `${a.city} · ${a.total} — سەردانی کۆگا بکە و لەوێ وەریبگرە`],
+    accepted: a => [`🛵 ${a.driver} داواکاری #${a.no}ی وەرگرت`, 'لە کۆگا وەریگرت و بەرەو کڕیار دەچێت.'],
     yourDriver: a => [`Sanad Order #${a.no}`, `🛵 ${a.driver} داواکارییەکەت دەگەیەنێت`],
     released: a => [`↩️ #${a.no} ئازاد کرایەوە`, `${a.driver} داواکارییەکەی بەجێهێشت؛ بۆ گەیەنەرانی تر نێردرایەوە`],
     delivered: a => [`Sanad Order #${a.no}`, 'داواکارییەکەت گەیەندرا 🎉 تکایە هەڵسەنگاندنی گەیاندن بکە ⭐'],
     deliveredStaff: a => [`✅ #${a.no} گەیەندرا`, `${a.driver} · وەرگیرا: ${a.amount}`]
   },
   ar: {
-    newJob: a => [`🛵 طلب للتوصيل #${a.no}`, `${a.city} · ${a.total} — أول من يقبله يوصله`],
-    accepted: a => [`🛵 ${a.driver} قادم لـ #${a.no}`, 'قبل المندوب الطلب. عند وصوله أكّد التسليم.'],
+    newJob: a => [`🛵 طلب للتوصيل #${a.no}`, `${a.city} · ${a.total} — توجّه إلى المستودع واستلمه هناك`],
+    accepted: a => [`🛵 ${a.driver} استلم الطلب #${a.no}`, 'استلمه من المستودع وهو في طريقه إلى الزبون.'],
     yourDriver: a => [`Sanad Order #${a.no}`, `🛵 ${a.driver} سيوصل طلبك`],
     released: a => [`↩️ #${a.no} متاح مجدداً`, `${a.driver} ترك الطلب؛ أُرسل لبقية المندوبين`],
     delivered: a => [`Sanad Order #${a.no}`, 'تم توصيل طلبك 🎉 قيّم التوصيل من فضلك ⭐'],
     deliveredStaff: a => [`✅ #${a.no} تم التوصيل`, `${a.driver} · المستلم: ${a.amount}`]
   },
   en: {
-    newJob: a => [`🛵 Order to deliver #${a.no}`, `${a.city} · ${a.total} — first to accept takes it`],
-    accepted: a => [`🛵 ${a.driver} is coming for #${a.no}`, 'A driver accepted the order. Confirm the handover when they arrive.'],
+    newJob: a => [`🛵 Order to deliver #${a.no}`, `${a.city} · ${a.total} — go to the warehouse and accept it there`],
+    accepted: a => [`🛵 ${a.driver} picked up #${a.no}`, 'Picked up at the warehouse and heading to the customer.'],
     yourDriver: a => [`Sanad Order #${a.no}`, `🛵 ${a.driver} is delivering your order`],
     released: a => [`↩️ #${a.no} is free again`, `${a.driver} gave the order back; sent to the other drivers`],
     delivered: a => [`Sanad Order #${a.no}`, 'Your order was delivered 🎉 Please rate the delivery ⭐'],
@@ -212,7 +212,8 @@ Deno.serve(async req => {
       const { data: o } = await admin.from('orders').select('id, order_no, status, user_id, driver_id, total, delivery, profiles(city)').eq('id', body.order_id).single()
       if (!o) return json({ error: 'not_found' }, 404)
       if (!isStaff && !(o.driver_id && o.driver_id === me?.id && !me?.blocked_at)) return json({ error: 'forbidden' }, 403)
-      if (o.status === 'ready' && !o.driver_id) await tellDrivers(o)
+      // "preparing" (or "ready") with no driver yet → every driver on duty hears the alert
+      if ((o.status === 'preparing' || o.status === 'ready') && !o.driver_id) await tellDrivers(o)
       const { data: p } = await admin.from('profiles').select('lang').eq('id', o.user_id).single()
       const lang = (p?.lang && STATUS_TEXT[p.lang]) ? p.lang : 'ku'
       const title = `Sanad Order #${o.order_no}`
@@ -237,7 +238,7 @@ Deno.serve(async req => {
         sent += await tellUsers([o.user_id], 'yourDriver', a, link)
       } else if (body.action === 'driver_released') {
         if (!isStaff && me?.role !== 'driver') return json({ error: 'forbidden' }, 403)
-        if (o.driver_id || o.status !== 'ready') return json({ ok: true, sent: 0 })
+        if (o.driver_id || !['preparing', 'ready'].includes(o.status)) return json({ ok: true, sent: 0 })
         if (!isStaff) sent += await tellUsers(await staffIds(), 'released', a, link)
         await tellDrivers(o, u.user.id)
       } else {
