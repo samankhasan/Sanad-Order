@@ -27,6 +27,7 @@ import InstallApp from './pages/account/InstallApp'
 import Addresses from './pages/account/Addresses'
 import Notifications from './pages/Notifications'
 import Support from './pages/Support'
+const Delivery = lazy(() => import('./pages/Delivery'))
 import { NotificationsProvider } from './context/NotificationsContext'
 import { assetUrl } from './lib/format'
 
@@ -91,6 +92,18 @@ function AdminOnly({ children }: { children: ReactNode }) {
   return isAdmin ? <>{children}</> : <Navigate to={isStaff ? '/admin/orders' : '/'} replace />
 }
 
+function DriverOnly({ children }: { children: ReactNode }) {
+  const { isDriver, profile } = useAuth()
+  if (!profile) return <Splash />
+  return isDriver ? <>{children}</> : <Navigate to="/" replace />
+}
+
+/** drivers: the shop pages are replaced by the delivery screen */
+function NotForDrivers({ children }: { children: ReactNode }) {
+  const { isDriver } = useAuth()
+  return isDriver ? <Navigate to="/delivery" replace /> : <>{children}</>
+}
+
 function StaffOnly({ children }: { children: ReactNode }) {
   const { isStaff, profile } = useAuth()
   if (!profile) return <Splash />
@@ -111,9 +124,10 @@ export default function App() {
       <Suspense fallback={<Splash />}>
         <Routes>
           <Route element={<AppShell />}>
-            <Route index element={<Home />} />
-            <Route path="c/:slug" element={<Category />} />
-            <Route path="cart" element={<Cart />} />
+            <Route index element={<NotForDrivers><Home /></NotForDrivers>} />
+            <Route path="delivery" element={<DriverOnly><Delivery /></DriverOnly>} />
+            <Route path="c/:slug" element={<NotForDrivers><Category /></NotForDrivers>} />
+            <Route path="cart" element={<NotForDrivers><Cart /></NotForDrivers>} />
             <Route path="orders" element={<Orders />} />
             <Route path="orders/:id" element={<OrderDetail />} />
             <Route path="account" element={<Account />} />

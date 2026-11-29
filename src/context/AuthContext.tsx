@@ -13,6 +13,8 @@ interface Auth {
   isOperator: boolean
   /** admin or operator */
   isStaff: boolean
+  /** delivery driver: sees only the delivery screen */
+  isDriver: boolean
   refreshProfile: () => Promise<void>
   signOut: () => Promise<void>
   /** true after opening a password-reset link: the app asks for a new password */
@@ -75,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAdmin: profile?.role === 'admin',
     isOperator: profile?.role === 'operator',
     isStaff: profile?.role === 'admin' || profile?.role === 'operator',
+    isDriver: profile?.role === 'driver',
     refreshProfile: () => loadProfile(session?.user.id),
     signOut: async () => { await supabase.auth.signOut() },
     recovery,

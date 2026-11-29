@@ -26,7 +26,7 @@ interface OrderRow {
   profiles: { full_name: string | null; phone: string | null; city: string | null } | null
 }
 
-const STATUSES = ['pending', 'confirmed', 'preparing', 'on_the_way', 'delivered', 'cancelled'] as const
+const STATUSES = ['pending', 'confirmed', 'preparing', 'ready', 'on_the_way', 'delivered', 'cancelled'] as const
 const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 const num = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(Number(n) || 0)

@@ -1,5 +1,5 @@
-export type Role = 'admin' | 'operator' | 'customer'
-export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'on_the_way' | 'delivered' | 'cancelled'
+export type Role = 'admin' | 'operator' | 'driver' | 'customer'
+export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'on_the_way' | 'delivered' | 'cancelled'
 
 export interface Profile {
   id: string
@@ -72,6 +72,12 @@ export interface Order {
   delivery?: DeliverySnapshot | null
   payment_status?: 'unpaid' | 'paid'
   paid_at?: string | null
+  driver_id?: string | null
+  ready_at?: string | null
+  driver_accepted_at?: string | null
+  picked_up_at?: string | null
+  delivered_at?: string | null
+  collected_amount?: number | null
   profiles?: Pick<Profile, 'full_name' | 'phone' | 'shop_name' | 'city' | 'address' | 'username'> | null
 }
 
@@ -88,7 +94,7 @@ export interface OrderItem {
   line_total: number
 }
 
-export const ORDER_FLOW: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'on_the_way', 'delivered']
+export const ORDER_FLOW: OrderStatus[] = ['pending', 'confirmed', 'preparing', 'ready', 'on_the_way', 'delivered']
 export const UNITS = ['piece', 'box', 'gallon', 'bucket', 'can', 'kg', 'liter', 'set', 'meter'] as const
 
 export interface AppNotification {
