@@ -11,6 +11,7 @@ import { WAREHOUSE, whatsappLink } from '../lib/contact'
 import { km, useShareLocation } from '../lib/driverLocation'
 import { EmptyState, ErrorBox, PageHeader, PullToRefresh, Skeleton, Spinner } from '../components/ui'
 import { Stars } from '../components/Stars'
+import DriverAlerts from '../components/delivery/DriverAlerts'
 
 const LiveMap = lazy(() => import('../components/delivery/LiveMap'))
 
@@ -134,6 +135,9 @@ export default function Delivery() {
               <span className={cn('absolute top-1 size-6 rounded-full bg-white shadow transition-all', online ? 'start-7' : 'start-1')} />
             </span>
           </button>
+
+          {/* sound + notifications setup, and the ringing banner for new orders */}
+          <DriverAlerts waiting={board?.available ?? null} online={online} onOpen={() => setTab('available')} />
 
           {/* today */}
           <section className="grid grid-cols-2 gap-3">
