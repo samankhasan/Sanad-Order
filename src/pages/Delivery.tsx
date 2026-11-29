@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase'
 import { notify } from '../lib/push'
 import { placeLabel } from '../lib/iraq'
 import { cn, dateTime, money } from '../lib/format'
-import { ORDER_WHATSAPP, whatsappLink } from '../lib/contact'
+import { ORDER_WHATSAPP, WAREHOUSE, whatsappLink } from '../lib/contact'
 import { km, useShareLocation } from '../lib/driverLocation'
 import { EmptyState, ErrorBox, PageHeader, PullToRefresh, Skeleton, Spinner } from '../components/ui'
 import { Stars } from '../components/Stars'
@@ -23,6 +23,8 @@ const directions = (o: { lat: number | null; lng: number | null; city: string | 
   o.lat != null && o.lng != null
     ? `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}&travelmode=driving`
     : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([o.details, o.city, 'Iraq'].filter(Boolean).join(', '))}`
+
+const fmtKm = (d: number) => d < 1 ? `${Math.round(d * 1000)} m` : `${d.toFixed(1)} km`
 
 /** Driver home: orders waiting for a driver (first to accept takes it), my deliveries, and history. */
 export default function Delivery() {
@@ -72,6 +74,18 @@ export default function Delivery() {
     notify({ action: 'driver_accepted', order_id: o.id })
     setTab('mine'); load()
   }
+  // picked up at the warehouse → on the way (the customer starts seeing the driver live)
+  async function startDelivery(o: Mine) {
+    if (!confirm(`#${o.order_no}\n${t('dlvStartConfirm')}`)) return
+    setBusy(o.id)
+    const { error } = await supabase.rpc('driver_start_delivery', { p_order: o.id })
+    setBusy(null)
+    if (error) { toast(error.message, 'error'); return }
+    toast(t('dlvStarted'))
+    notify({ action: 'order_status', order_id: o.id })
+    load()
+  }
+
   async function release(o: Mine) {
     if (!confirm(t('dlvReleaseConfirm'))) return
     setBusy(o.id)
@@ -165,7 +179,9 @@ export default function Delivery() {
             ? <EmptyState icon={<Package className="size-9" />} title={t('dlvAvailable')} hint={t('dlvEmptyAvailable')} />
             : <ul className="space-y-3">
               {board.available.map(o => {
-                const dist = pos && o.lat != null && o.lng != null ? km(pos, { lat: o.lat, lng: o.lng }) : null
+                // first to the warehouse, then from the warehouse to the customer
+                const toWh = pos ? km(pos, WAREHOUSE) : null
+                const trip = o.lat != null && o.lng != null ? km(WAREHOUSE, { lat: o.lat, lng: o.lng }) : null
                 return (
                   <li key={o.id} className="card rise overflow-hidden">
                     <div className="flex items-start gap-3 p-4">
@@ -178,7 +194,8 @@ export default function Delivery() {
                         <p className="mt-0.5 flex items-center gap-1.5 text-sm font-bold"><MapPin className="size-4 shrink-0 text-2" /><span className="truncate">{[placeLabel(o.city, lang), o.area].filter(Boolean).join(' — ') || '—'}</span></p>
                         <div className="mt-2 flex flex-wrap gap-2 text-xs">
                           <span className="chip surface-2">{o.items_count} {t('dlvItems')}</span>
-                          {dist != null && <span className="chip bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300" dir="ltr">{dist < 1 ? `${Math.round(dist * 1000)} m` : `${dist.toFixed(1)} km`}</span>}
+                          {toWh != null && <span className="chip bg-orange-50 text-orange-700 dark:bg-orange-500/15 dark:text-orange-300"><Store className="size-3.5" /><b dir="ltr">{fmtKm(toWh)}</b> {t('dlvToWarehouseDist')}</span>}
+                          {trip != null && <span className="chip bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300"><Navigation className="size-3.5" /><b dir="ltr">{fmtKm(trip)}</b> {t('dlvFromWarehouse')}</span>}
                           <span className={cn('chip', o.payment_status === 'paid' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300')}>
                             {o.payment_status === 'paid' ? t('dlvAlreadyPaid') : <>{t('dlvToCollect')}: <b dir="ltr">{money(o.total, lang)}</b></>}
                           </span>
@@ -212,15 +229,25 @@ export default function Delivery() {
                   <section key={o.id} className="card rise overflow-hidden">
                     <div className={cn('flex items-center justify-between gap-2 px-4 py-3 text-white', onWay ? 'bg-blue-600' : 'bg-orange-500')}>
                       <p className="text-lg font-black" dir="ltr">#{o.order_no}</p>
-                      <span className="flex items-center gap-1.5 text-sm font-extrabold">{onWay ? <Navigation className="size-4" /> : <Store className="size-4" />}{onWay ? t('dlvOnTheWay') : t('dlvWaitingHandover')}</span>
+                      <span className="flex items-center gap-1.5 text-sm font-extrabold">{onWay ? <Navigation className="size-4" /> : <Store className="size-4" />}{onWay ? t('dlvOnTheWay') : t('dlvToWarehouse')}</span>
                     </div>
 
-                    {!onWay && <p className="m-4 mb-0 rounded-2xl bg-orange-50 p-3 text-sm font-semibold leading-6 text-orange-900 dark:bg-orange-500/10 dark:text-orange-200">{t('dlvGoPickup')}</p>}
+                    {/* step 1: to the warehouse · step 2: to the customer */}
+                    <Suspense fallback={<Skeleton className="h-56 w-full rounded-none" />}>
+                      <LiveMap key={onWay ? 'c' : 'w'} driver={pos} dest={onWay ? dest : WAREHOUSE} destKind={onWay ? 'customer' : 'warehouse'} photo={profile?.avatar_url} className="h-56 w-full" />
+                    </Suspense>
 
-                    {onWay && (
-                      <Suspense fallback={<Skeleton className="h-56 w-full rounded-none" />}>
-                        <LiveMap driver={pos} dest={dest} photo={profile?.avatar_url} className="h-56 w-full" />
-                      </Suspense>
+                    {!onWay && (
+                      <div className="space-y-3 border-b border-theme p-4">
+                        <p className="flex items-start gap-2 rounded-2xl bg-orange-50 p-3 text-sm font-semibold leading-6 text-orange-900 dark:bg-orange-500/10 dark:text-orange-200"><Store className="mt-1 size-4 shrink-0" />{t('dlvGoPickup')}</p>
+                        <div className="grid grid-cols-2 gap-2">
+                          <a href={directions({ ...WAREHOUSE, city: null })} target="_blank" rel="noreferrer" className="btn min-h-12 bg-orange-500 text-sm text-white"><Navigation className="size-4" />{t('dlvToWarehouse')}</a>
+                          <a href={`tel:+${ORDER_WHATSAPP.e164}`} className="btn btn-ghost min-h-12 text-sm"><Phone className="size-4" />{t('dlvWarehouse')}</a>
+                        </div>
+                        <button disabled={!!busy} onClick={() => startDelivery(o)} className="btn min-h-14 w-full bg-blue-600 text-base text-white">
+                          {busy === o.id ? <Spinner className="size-5" /> : <Package className="size-5" />}{t('dlvStart')}
+                        </button>
+                      </div>
                     )}
 
                     <div className="space-y-3 p-4">
@@ -256,10 +283,7 @@ export default function Delivery() {
                           </button>
                         </div>
                       ) : (
-                        <div className="grid grid-cols-2 gap-2">
-                          <a href={`tel:+${ORDER_WHATSAPP.e164}`} className="btn btn-ghost min-h-12 text-sm"><Store className="size-4" />Sanad</a>
-                          <button disabled={!!busy} onClick={() => release(o)} className="btn btn-ghost min-h-12 text-sm text-rose-600">{busy === o.id ? <Spinner className="size-4" /> : <Undo2 className="size-4" />}{t('dlvRelease')}</button>
-                        </div>
+                        <button disabled={!!busy} onClick={() => release(o)} className="btn btn-ghost min-h-12 w-full text-sm text-rose-600">{busy === o.id ? <Spinner className="size-4" /> : <Undo2 className="size-4" />}{t('dlvRelease')}</button>
                       )}
                     </div>
                   </section>

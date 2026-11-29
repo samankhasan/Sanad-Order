@@ -9,6 +9,12 @@ const destIcon = L.divIcon({
   html: '<div style="width:34px;height:34px;transform:translate(-50%,-100%);position:relative"><svg viewBox="0 0 24 24" width="34" height="34"><path fill="#e10e19" stroke="#fff" stroke-width="1.5" d="M12 2C7.6 2 4 5.6 4 10c0 5.4 7 11.4 7.3 11.7.4.3 1 .3 1.4 0C13 21.4 20 15.4 20 10c0-4.4-3.6-8-8-8Z"/><circle cx="12" cy="10" r="3.2" fill="#fff"/></svg></div>',
   iconSize: [0, 0]
 })
+// Sanad warehouse: an orange square badge with a box
+const warehouseIcon = L.divIcon({
+  className: '',
+  html: '<div style="width:40px;height:40px;transform:translate(-50%,-50%);display:grid;place-items:center;background:#f97316;border:3px solid #fff;border-radius:12px;box-shadow:0 4px 14px rgb(249 115 22 / .45)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9 12 4l9 5v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M8 20v-6h8v6"/></svg></div>',
+  iconSize: [0, 0]
+})
 // the driver: a blue dot with a soft pulse, showing their photo (or a scooter)
 const driverIcon = (photo?: string | null) => L.divIcon({
   className: '',
@@ -16,8 +22,8 @@ const driverIcon = (photo?: string | null) => L.divIcon({
   iconSize: [0, 0]
 })
 
-/** Live delivery map (OpenStreetMap): the driver's position and, if known, where the order goes. */
-export default function LiveMap({ driver, dest, photo, className }: { driver: Pt | null; dest?: Pt | null; photo?: string | null; className?: string }) {
+/** Live delivery map (OpenStreetMap): the driver's position and where they head — the customer, or the Sanad warehouse to pick up. */
+export default function LiveMap({ driver, dest, destKind = 'customer', photo, className }: { driver: Pt | null; dest?: Pt | null; destKind?: 'customer' | 'warehouse'; photo?: string | null; className?: string }) {
   const box = useRef<HTMLDivElement>(null)
   const map = useRef<L.Map | null>(null)
   const dMarker = useRef<L.Marker | null>(null)
@@ -28,7 +34,7 @@ export default function LiveMap({ driver, dest, photo, className }: { driver: Pt
     const start = driver ?? dest ?? { lat: 36.19, lng: 44.01 }
     const m = L.map(box.current, { zoomControl: true, attributionControl: true, tap: false } as L.MapOptions).setView([start.lat, start.lng], 14)
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m)
-    if (dest) L.marker([dest.lat, dest.lng], { icon: destIcon, keyboard: false }).addTo(m)
+    if (dest) L.marker([dest.lat, dest.lng], { icon: destKind === 'warehouse' ? warehouseIcon : destIcon, keyboard: false }).addTo(m)
     map.current = m
     setTimeout(() => m.invalidateSize(), 250)
     return () => { m.remove(); map.current = null; dMarker.current = null; fitted.current = false }

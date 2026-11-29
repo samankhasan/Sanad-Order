@@ -14,3 +14,6 @@ export const COMPANY_WEBSITE = 'https://www.sanadcompany.com'
 
 export const COMPANY_EMAIL = 'app@sanadcompany.com'
 export const CAREERS_PHONE = { e164: '9647508418593', display: '+964 750 841 8593' } as const
+
+/** Sanad warehouse — where drivers pick orders up */
+export const WAREHOUSE = { lat: 36.15493298484225, lng: 43.985534158661416 } as const
