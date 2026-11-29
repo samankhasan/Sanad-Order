@@ -35,6 +35,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run build
+      # tutorial videos (Account → Tutorial videos) live on the website only, not in the Android app
+      - run: cp -r tutorials/videos dist/videos
       # Ready-to-upload copy of the website (same files as GitHub Pages). The nightly backup puts it in the
       # backup zip so the site can be put on any server. A pre-release, so it never becomes "latest"
       # (the Android APK link and the in-app update check use the latest release).
