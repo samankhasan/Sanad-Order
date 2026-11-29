@@ -117,7 +117,7 @@ export default function Delivery() {
 
   return (
     <div>
-      <PageHeader title={t('navDelivery')} subtitle={profile?.full_name ?? undefined}
+      <PageHeader title={t('navDelivery')} subtitle={<>{profile?.full_name} · <bdi dir="ltr">v{__APP_VERSION__}</bdi></>}
         right={profile?.avatar_url ? <img src={profile.avatar_url} alt="" className="size-10 rounded-full object-cover" /> : <span className="grid size-10 place-items-center rounded-full bg-blue-600 text-white"><Bike className="size-5" /></span>} />
       <PullToRefresh onRefresh={load}>
         <div className="page-narrow px-g space-y-4 pb-6">
@@ -137,7 +137,7 @@ export default function Delivery() {
           </button>
 
           {/* sound + notifications setup, and the ringing banner for new orders */}
-          <DriverAlerts waiting={board?.available ?? null} online={online} onOpen={() => setTab('available')} />
+          <DriverAlerts waiting={board?.available ?? null} online={online} onOpen={() => setTab('available')} onNew={load} />
 
           {/* today */}
           <section className="grid grid-cols-2 gap-3">

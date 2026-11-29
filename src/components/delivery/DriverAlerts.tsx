@@ -5,32 +5,55 @@ import { usePrefs } from '../../context/PrefsContext'
 import { enablePush, isNative, pushStateAsync, type PushState } from '../../lib/push'
 import { onSoundState, playSound, soundReady, unlockSound } from '../../lib/alertSound'
 import { cn } from '../../lib/format'
+import { supabase } from '../../lib/supabase'
+import { useAuth } from '../../context/AuthContext'
 
+const SEEN_KEY = 'sanad.driver.seenOrders'
 const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 
 /** Driver alerts:
  *  • a setup card until sound and notifications both work (iPhone web needs "Add to Home Screen" for alerts while closed)
  *  • a ringing banner + repeated "toot-toot" whenever a new order appears, until the driver taps "Seen" */
-export default function DriverAlerts({ waiting, online, onOpen }: { waiting: { id: string; order_no: number }[] | null; online: boolean; onOpen: () => void }) {
+export default function DriverAlerts({ waiting, online, onOpen, onNew }: { waiting: { id: string; order_no: number }[] | null; online: boolean; onOpen: () => void; onNew: () => void }) {
   const { t } = usePrefs()
   const nav = useNavigate()
   const [, rerender] = useState(0)
   const [push, setPush] = useState<PushState>('default')
+  // ringing order numbers; they count as seen only when the driver taps "Seen" (so a reload rings again)
   const [ring, setRing] = useState<number[] | null>(null)
-  const seen = useRef<Set<string> | null>(null)
+  const { session } = useAuth()
+  const uid = session?.user.id
+  // orders this phone already showed the driver (kept across app restarts, so an order that came while the
+  // app was closed still rings when it is opened)
+  const seen = useRef<Set<string>>(new Set((() => { try { return JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') as string[] } catch { return [] } })()))
+  const remember = () => { try { localStorage.setItem(SEEN_KEY, JSON.stringify([...seen.current].slice(-200))) } catch { /* ignore */ } }
 
   useEffect(() => onSoundState(() => rerender(x => x + 1)), [])
   useEffect(() => { pushStateAsync().then(setPush).catch(() => {}) }, [])
 
-  // new order ids → ring (the first list after opening the screen is taken as already known)
+  const addRing = (nos: number[]) => setRing(r => [...new Set([...(r ?? []), ...nos])])
+
+  // waiting orders this phone has not shown yet → ring
   useEffect(() => {
-    if (!waiting) return
-    if (!seen.current) { seen.current = new Set(waiting.map(o => o.id)); return }
-    const fresh = waiting.filter(o => !seen.current!.has(o.id))
-    waiting.forEach(o => seen.current!.add(o.id))
-    if (fresh.length && online) setRing(r => [...(r ?? []), ...fresh.map(o => o.order_no)])
-  }, [waiting, online])
+    if (!waiting || !online) return
+    const fresh = waiting.filter(o => !seen.current.has(o.id) && !seen.current.has(`#${o.order_no}`))
+    if (fresh.length) addRing(fresh.map(o => o.order_no))
+  }, [waiting, online]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // second, independent signal: the "order to deliver" notification itself (rings even if the list is late)
+  useEffect(() => {
+    if (!uid) return
+    const ch = supabase.channel('driver-alerts')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `target_user=eq.${uid}` }, p => {
+        const n = p.new as { link: string | null; title: string }
+        if (n.link !== '/delivery') return
+        const no = Number(/#(\d+)/.exec(n.title)?.[1])
+        if (no) addRing([no])
+        onNew()
+      }).subscribe()
+    return () => { supabase.removeChannel(ch) }
+  }, [uid]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ring every 6 s for up to a minute, with vibration, until "Seen"
   useEffect(() => {
@@ -97,7 +120,11 @@ export default function DriverAlerts({ waiting, online, onOpen }: { waiting: { i
                 <p className="truncate text-sm font-bold opacity-90" dir="ltr">{ring.map(n => `#${n}`).join(' · ')}</p>
               </div>
             </div>
-            <button onClick={() => { setRing(null); onOpen() }} className="btn min-h-14 w-full rounded-none bg-white text-base font-black text-blue-700">
+            <button onClick={() => {
+              ring.forEach(no => seen.current.add(`#${no}`))
+              waiting?.forEach(o => { if (ring.includes(o.order_no)) seen.current.add(o.id) })
+              remember(); setRing(null); onOpen()
+            }} className="btn min-h-14 w-full rounded-none bg-white text-base font-black text-blue-700">
               <Check className="size-5" />{t('alSeen')}
             </button>
           </div>
