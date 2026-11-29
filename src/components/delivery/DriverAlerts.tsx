@@ -5,6 +5,8 @@ import { usePrefs } from '../../context/PrefsContext'
 import { enablePush, isNative, pushStateAsync, type PushState } from '../../lib/push'
 import { onSoundState, playSound, soundReady, unlockSound } from '../../lib/alertSound'
 import { cn } from '../../lib/format'
+import { reportError } from '../../lib/errors'
+import { useToast } from '../../context/ToastContext'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 
@@ -18,6 +20,7 @@ const standalone = window.matchMedia?.('(display-mode: standalone)').matches || 
 export default function DriverAlerts({ waiting, online, onOpen, onNew }: { waiting: { id: string; order_no: number }[] | null; online: boolean; onOpen: () => void; onNew: () => void }) {
   const { t } = usePrefs()
   const nav = useNavigate()
+  const toast = useToast()
   const [, rerender] = useState(0)
   const [push, setPush] = useState<PushState>('default')
   // ringing order numbers; they count as seen only when the driver taps "Seen" (so a reload rings again)
@@ -70,9 +73,21 @@ export default function DriverAlerts({ waiting, online, onOpen, onNew }: { waiti
     playSound('delivery')
     rerender(x => x + 1)
   }
+  // iPhone only shows the permission question when it is asked directly from the tap, so ask first
+  // (anything awaited before it makes iOS refuse silently), then wake the sound.
   async function turnOnPush() {
-    await unlockSound()
-    try { setPush(await enablePush(p => nav(p))) } catch { /* the Notifications page shows details */ }
+    const asking = enablePush(p => nav(p))
+    unlockSound()
+    try {
+      const st = await asking
+      setPush(st)
+      if (st === 'granted') toast(t('alPushOk'))
+      else if (st === 'denied') toast(t('alPushDenied'), 'error')
+      else reportError(new Error(`push not enabled: ${st}`), `ua: ${navigator.userAgent} standalone: ${standalone}`)
+    } catch (e) {
+      toast((e as Error).message, 'error')
+      reportError(e, `driver push setup · ua: ${navigator.userAgent} standalone: ${standalone}`)
+    }
   }
 
   const soundOk = soundReady()
