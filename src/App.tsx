@@ -29,6 +29,7 @@ import Notifications from './pages/Notifications'
 import Support from './pages/Support'
 const Delivery = lazy(() => import('./pages/Delivery'))
 import { NotificationsProvider } from './context/NotificationsContext'
+import { TourProvider } from './components/Tour'
 import { assetUrl } from './lib/format'
 
 // admin code is only downloaded by admins
@@ -122,6 +123,7 @@ export default function App() {
   return (
     <HashRouter>
       <NotificationsProvider>
+      <TourProvider>
       <Suspense fallback={<Splash />}>
         <Routes>
           <Route element={<AppShell />}>
@@ -167,6 +169,7 @@ export default function App() {
           </Route>
         </Routes>
       </Suspense>
+      </TourProvider>
       </NotificationsProvider>
     </HashRouter>
   )
