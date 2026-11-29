@@ -16,7 +16,17 @@ installErrorReporting()
 initNative()
 
 // Service worker only on the web (Capacitor serves files locally)
-if (!('Capacitor' in window)) registerSW({ immediate: true })
+// Installed web apps (iPhone "Add to Home Screen") resume without reloading, so they would keep an old version:
+// look for a new version every 5 minutes and whenever the app comes back to the screen (autoUpdate then reloads).
+if (!('Capacitor' in window)) registerSW({
+  immediate: true,
+  onRegisteredSW(_url, reg) {
+    if (!reg) return
+    const check = () => { if (navigator.onLine) reg.update().catch(() => {}) }
+    setInterval(check, 5 * 60 * 1000)
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check() })
+  }
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
