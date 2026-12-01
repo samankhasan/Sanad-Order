@@ -35,6 +35,11 @@ Not collected: contacts, calendar, SMS, call logs, files, health, web browsing, 
 card numbers (payment providers handle those), approximate location.
 
 ## Location permission
-The app asks for location only in the foreground (`ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`) —
-no `ACCESS_BACKGROUND_LOCATION`, so no background-location declaration is needed. If background tracking for
-drivers is ever added, Play requires a declaration form and a video first.
+- `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`: customers ("Use my current location") and drivers.
+- Drivers in the Android app: during an accepted delivery, a **foreground service of type `location`**
+  (plugin `@capacitor-community/background-geolocation`, visible notification) keeps sharing the position while
+  the app is in the background. It is started from the open app, so there is **no `ACCESS_BACKGROUND_LOCATION`**
+  and the Play "background location" answer stays **No**.
+- Play Console → App content → **Foreground service permissions**: declare `FOREGROUND_SERVICE_LOCATION` —
+  use case "Location sharing / Delivery tracking", with the demo video
+  https://samankhasan.github.io/Sanad-Order/videos/location-demo-en.mp4
