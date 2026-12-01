@@ -8,6 +8,7 @@ import { supabase } from '../../lib/supabase'
 import { placeLabel } from '../../lib/iraq'
 import { cn, dateTime, money } from '../../lib/format'
 import { EmptyState, ErrorBox, Sheet, Skeleton, Spinner, StatusBadge } from '../../components/ui'
+import DriverReport from './DriverReport'
 import { Stars } from '../../components/Stars'
 import type { OrderStatus } from '../../lib/types'
 
@@ -38,6 +39,7 @@ export default function AdminDrivers() {
   const [error, setError] = useState<string | null>(null)
   const [settle, setSettle] = useState<Driver | null>(null)
   const [detail, setDetail] = useState<Driver | null>(null)
+  const [view, setView] = useState<'list' | 'report'>('list')
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('admin_drivers')
@@ -56,6 +58,13 @@ export default function AdminDrivers() {
 
   return (
     <div className="space-y-4 pb-8">
+      {/* drivers now · report for a period (with Excel) */}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl surface-2 p-1">
+        {(['list', 'report'] as const).map(k => (
+          <button key={k} onClick={() => setView(k)} className={cn('min-h-11 rounded-xl text-sm font-extrabold transition', view === k ? 'surface shadow' : 'text-2')}>{k === 'list' ? t('navDrivers') : t('drvTabReport')}</button>
+        ))}
+      </div>
+      {view === 'report' ? <DriverReport /> : <>
       {/* totals */}
       <section className="grid grid-cols-3 gap-2">
         <div className="col-span-3 rounded-3xl bg-gradient-to-br from-amber-500 to-orange-600 p-4 text-white shadow-lg shadow-orange-500/20 sm:col-span-1">
@@ -126,6 +135,7 @@ export default function AdminDrivers() {
         })}
       </div>
 
+      </>}
       <SettleSheet driver={settle} onClose={() => setSettle(null)} onDone={() => { setSettle(null); load() }} />
       <DetailSheet driver={detail} onClose={() => setDetail(null)} />
     </div>
