@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
-import { Camera, Trash2, X, Languages } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useAuth } from '../../context/AuthContext'
+import { Camera, Trash2, X, Languages, Store } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useToast } from '../../context/ToastContext'
 import { useCategories, useSubcategories } from '../../lib/data'
@@ -33,6 +34,13 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
     is_active: product?.is_active ?? true,
     sort_order: product?.sort_order ?? 0
   })
+  // shop (wholesale) price: kept in its own table that only staff and shop-owner members can read; empty = the normal price
+  const { isAdmin } = useAuth()
+  const [wsPrice, setWsPrice] = useState('')
+  useEffect(() => {
+    if (!isAdmin) return
+    if (product) supabase.from('product_wholesale').select('price').eq('product_id', product.id).maybeSingle().then(({ data }) => { if (data) setWsPrice(String(Number(data.price))) })
+  }, [isAdmin, product])
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(s => ({ ...s, [k]: v }))
   const { subcategories } = useSubcategories(f.category_id, { includeHidden: true })
   // description: written in Kurdish, Arabic and English filled in by machine translation (editable)
@@ -71,9 +79,16 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
     const payload = { ...f, subcategory_id: f.subcategory_id || null, price: Number(f.price) || 0, name: f.name.trim(), description: f.description || null,
       description_ar: (f.description_ar || auto.ar || '').trim() || null, description_en: (f.description_en || auto.en || '').trim() || null,
       sku: f.sku || null, size: f.size || null, image_url: f.image_url || null }
-    const { error } = product
-      ? await supabase.from('products').update(payload).eq('id', product.id)
-      : await supabase.from('products').insert(payload)
+    const { data: saved, error } = product
+      ? await supabase.from('products').update(payload).eq('id', product.id).select('id').single()
+      : await supabase.from('products').insert(payload).select('id').single()
+    if (!error && isAdmin && saved) {
+      const ws = wsPrice.trim() ? Number(wsPrice) : null
+      const { error: wErr } = ws != null && ws > 0
+        ? await supabase.from('product_wholesale').upsert({ product_id: saved.id, price: ws, updated_at: new Date().toISOString() })
+        : await supabase.from('product_wholesale').delete().eq('product_id', saved.id)
+      if (wErr) toast(wErr.message, 'error')
+    }
     setBusy(null)
     if (error) { toast(error.message, 'error'); return }
     // back in stock → push to the members who asked to be told (their in-app notification is written by the database)
@@ -138,6 +153,14 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
         <div><label className="label">{t('name')} *</label><input className="field" value={f.name} onChange={e => set('name', e.target.value)} /></div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className="label">{t('price')} (IQD)</label><input className="field" dir="ltr" inputMode="decimal" value={f.price} onChange={e => set('price', e.target.value.replace(/[^\d.]/g, ''))} /></div>
+          {isAdmin && (
+            <div>
+              <label className="label flex items-center gap-1 text-emerald-700 dark:text-emerald-400"><Store className="size-3.5" />{t('wsShopPrice')}</label>
+              <input className="field" dir="ltr" inputMode="decimal" value={wsPrice} onChange={e => setWsPrice(e.target.value.replace(/[^\d.]/g, ''))}
+                placeholder={f.price} />
+              <p className="mt-1 text-[11px] leading-4 text-2">{t('wsPriceHint')}</p>
+            </div>
+          )}
           <div><label className="label">{t('sku')}</label><input className="field" dir="ltr" value={f.sku} onChange={e => set('sku', e.target.value)} /></div>
           <div><label className="label">{t('size')}</label><input className="field" placeholder="18L, 4kg, 3m…" value={f.size} onChange={e => set('size', e.target.value)} /></div>
           <div>

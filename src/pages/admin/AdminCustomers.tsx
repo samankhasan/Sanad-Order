@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { AtSign, Ban, BadgeCheck, Gift, KeyRound, Lock, Mail, MapPin, Pencil, Phone, Search, ShieldCheck, Trash2, UserPlus, UserRound, Home as HomeIcon, Bike, Crown } from 'lucide-react'
+import { AtSign, Ban, BadgeCheck, Gift, KeyRound, Lock, Mail, MapPin, Pencil, Phone, Search, ShieldCheck, Trash2, UserPlus, UserRound, Home as HomeIcon, Bike, Crown, Store } from 'lucide-react'
 import { placeLabel } from '../../lib/iraq'
 import { usePrefs } from '../../context/PrefsContext'
 import PasswordMeter from '../../components/PasswordMeter'
@@ -15,7 +15,7 @@ import type { Profile, Role } from '../../lib/types'
 import MemberRewards from './MemberRewards'
 import MemberStats from './MemberStats'
 
-type Filter = 'all' | 'blocked' | 'staff'
+type Filter = 'all' | 'blocked' | 'staff' | 'wholesale'
 
 async function account(body: Record<string, unknown>) {
   const { data, error } = await supabase.functions.invoke('account', { body })
@@ -195,6 +195,11 @@ export default function AdminCustomers() {
     if (role === p.role || !confirm(`${p.full_name ?? ''}\n${t('role')}: ${t(`role_${role}` as const)}?`)) return
     run(p, async () => { const { error } = await supabase.from('profiles').update({ role }).eq('id', p.id); if (error) throw error })
   }
+  function toggleWholesale(p: Profile) {
+    const on = p.price_tier !== 'wholesale'
+    if (!confirm(`${p.full_name ?? ''}\n${on ? t('wsMakeConfirm') : t('wsRemoveConfirm')}`)) return
+    run(p, async () => { const { error } = await supabase.from('profiles').update({ price_tier: on ? 'wholesale' : 'retail' }).eq('id', p.id); if (error) throw error })
+  }
   function resetPassword(p: Profile) {
     const pw = prompt(`${p.full_name ?? ''}\n${t('newPasswordPrompt')}`)
     if (!pw) return
@@ -217,13 +222,14 @@ export default function AdminCustomers() {
   const counts = useMemo(() => ({
     all: rows?.length ?? 0,
     blocked: rows?.filter(p => p.blocked_at).length ?? 0,
-    staff: rows?.filter(p => p.role !== 'customer').length ?? 0
+    staff: rows?.filter(p => p.role !== 'customer').length ?? 0,
+    wholesale: rows?.filter(p => p.price_tier === 'wholesale').length ?? 0
   }), [rows])
 
   const list = useMemo(() => {
     const s = q.trim().toLowerCase()
     return (rows ?? [])
-      .filter(p => filter === 'all' || (filter === 'blocked' ? !!p.blocked_at : p.role !== 'customer'))
+      .filter(p => filter === 'all' || (filter === 'blocked' ? !!p.blocked_at : filter === 'wholesale' ? p.price_tier === 'wholesale' : p.role !== 'customer'))
       .filter(p => !s || [p.full_name, p.username, p.phone, p.city, p.address, placeLabel(p.city, lang)].some(v => v?.toLowerCase().includes(s)))
       .sort(sort === 'az'
         // A → Z by name (Kurdish/Arabic letters sorted in their own alphabet, Latin A–Z)
@@ -249,7 +255,7 @@ export default function AdminCustomers() {
             <button key={k} onClick={() => setSort(k)} className={cn('min-h-9 rounded-xl px-3 text-xs font-bold transition', sort === k ? 'surface shadow' : 'text-2')}>{label}</button>
           ))}
         </div>
-        {([['all', t('allMembers')], ['blocked', t('blocked')], ['staff', t('staff')]] as [Filter, string][]).map(([k, label]) => (
+        {([['all', t('allMembers')], ['wholesale', t('wsShops')], ['blocked', t('blocked')], ['staff', t('staff')]] as [Filter, string][]).map(([k, label]) => (
           <button key={k} onClick={() => setFilter(k)} className={cn('filter-chip', filter === k && '!border-transparent !bg-[var(--primary)] !text-[var(--on-primary)]')}>
             {label} <span className="opacity-70" dir="ltr">{counts[k]}</span>
           </button>
@@ -275,6 +281,7 @@ export default function AdminCustomers() {
                       : p.role === 'admin' && <ShieldCheck className="size-4 shrink-0 text-emerald-600" />}
                     {p.role === 'driver' && <span className="chip shrink-0 bg-blue-100 !py-0.5 text-[11px] text-blue-700 dark:bg-blue-950 dark:text-blue-300"><Bike className="size-3" />{t('role_driver')}</span>}
                     {p.role === 'operator' && <span className="chip shrink-0 bg-sky-100 !py-0.5 text-[11px] text-sky-700 dark:bg-sky-950 dark:text-sky-300"><BadgeCheck className="size-3" />{t('role_operator')}</span>}
+                    {p.price_tier === 'wholesale' && <span className="chip shrink-0 bg-emerald-100 !py-0.5 text-[11px] text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300"><Store className="size-3" />{t('wsShop')}</span>}
                     {isBlocked && <span className="chip shrink-0 bg-rose-100 !py-0.5 text-[11px] text-rose-700 dark:bg-rose-950 dark:text-rose-300">{t('blocked')}</span>}
                   </p>
                   <p className="text-xs text-2">{dateTime(p.created_at, lang)}</p>
@@ -294,6 +301,7 @@ export default function AdminCustomers() {
                 <div className="mt-2 flex flex-wrap gap-0.5 border-t border-theme pt-2">
                   <button onClick={() => setEditing(p)} className={cn(actionCls, 'text-brand')}><Pencil className="size-4" />{t('edit')}</button>
                   <button onClick={() => setRewarding(p)} className={cn(actionCls, 'text-amber-600')}><Gift className="size-4" />{t('rewards')}</button>
+                  {p.role === 'customer' && <button disabled={!!busy} onClick={() => toggleWholesale(p)} className={cn(actionCls, 'text-emerald-600')}><Store className="size-4" />{p.price_tier === 'wholesale' ? t('wsRemove') : t('wsMake')}</button>}
                   {!self && <>
                     <button disabled={!!busy} onClick={() => resetPassword(p)} className={cn(actionCls, 'text-2')}><KeyRound className="size-4" />{t('resetPassword')}</button>
                     {p.role === 'customer' && <button disabled={!!busy} onClick={() => toggleBlock(p)} className={cn(actionCls, isBlocked ? 'text-emerald-600' : 'text-amber-600')}><Ban className="size-4" />{isBlocked ? t('unblock') : t('block')}</button>}
