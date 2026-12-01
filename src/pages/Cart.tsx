@@ -7,7 +7,7 @@ import { AddressIcon, AddressSummary } from '../components/address/AddressCard'
 import { usePrefs } from '../context/PrefsContext'
 import { useCart } from '../context/CartContext'
 import { useToast } from '../context/ToastContext'
-import { useAddresses, useCategories, usePaymentMethods } from '../lib/data'
+import { useAddresses, useCategories, useDeliveryZones, usePaymentMethods } from '../lib/data'
 import PaymentLogo, { paymentName } from '../components/PaymentLogo'
 import { supabase } from '../lib/supabase'
 import { notify } from '../lib/push'
@@ -31,6 +31,11 @@ export default function Cart() {
   // pick the default (or newest) saved location automatically
   const selectedAddress = addresses?.find(a => a.id === addressId) ?? addresses?.[0] ?? null
   const [busy, setBusy] = useState(false)
+  // delivery fee from the chosen address's city (the server works it out the same way when the order is placed)
+  const { quote } = useDeliveryZones()
+  const zone = quote(selectedAddress?.city)
+  const fee = selectedAddress && zone ? Number(zone.fee) : 0
+  const zoneName = zone ? (lang === 'ar' ? zone.name_ar : lang === 'en' ? zone.name_en : zone.name_ku) : ''
 
   async function place() {
     if (!selectedAddress) { setAddingAddress(true); return }
@@ -149,9 +154,18 @@ export default function Cart() {
 
       <div className="fab-bar no-print">
         <div className="mx-auto max-w-md rounded-[26px] border border-theme surface p-3 shadow-2xl">
-          <div className="flex items-center justify-between px-2 pb-3">
-            <span className="text-sm font-semibold text-2">{t('total')}</span>
-            <span className="text-xl font-black" dir="ltr">{money(cart.total, lang)}</span>
+          <div className="space-y-1 px-2 pb-3">
+            <div className="flex items-center justify-between text-xs font-semibold text-2">
+              <span>{t('subtotal')}</span><span dir="ltr">{money(cart.total, lang)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 text-xs font-semibold text-2">
+              <span className="min-w-0 truncate">{t('deliveryFee')}{zoneName && <span className="opacity-80"> · {zoneName}</span>}</span>
+              <span dir="ltr" className="shrink-0">{selectedAddress ? money(fee, lang) : '—'}</span>
+            </div>
+            <div className="flex items-center justify-between border-t border-theme pt-1.5">
+              <span className="text-sm font-bold">{t('total')}</span>
+              <span className="text-xl font-black" dir="ltr">{money(cart.total + fee, lang)}</span>
+            </div>
           </div>
           <button disabled={busy || !addresses} onClick={place} className="btn btn-primary w-full py-4 text-base">
             {busy ? <Spinner /> : <Send className="size-5 rtl:-scale-x-100" />} {t('placeOrder')}

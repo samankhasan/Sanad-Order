@@ -30,7 +30,8 @@ export default function AdminLayout() {
       { to: '/admin', label: t('dashboard'), end: true },
       { to: '/admin/orders', label: t('manageOrders') },
       { to: '/admin/reports', label: t('navReports') },
-      { to: '/admin/payments', label: t('paymentSettings') }
+      { to: '/admin/payments', label: t('paymentSettings') },
+      { to: '/admin/delivery-fees', label: t('navDeliveryFees') }
     ] },
     { key: 'catalog', label: t('grpCatalog'), icon: Boxes, tabs: [
       { to: '/admin/products', label: t('manageProducts') },

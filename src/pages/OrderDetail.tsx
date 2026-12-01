@@ -101,6 +101,7 @@ export default function OrderDetail() {
       '',
       ...items.map(i => `• ${i.product_name}${i.size ? ` (${i.size})` : ''} × ${i.quantity} = ${money(i.line_total, lang)}`),
       '',
+      Number(order.delivery_fee) > 0 ? `🚚 ${t('deliveryFee')}: ${money(Number(order.delivery_fee), lang)}` : null,
       `💰 ${t('total')}: *${money(order.total, lang)}*`,
       pay ? `💳 ${paymentName(pay, lang)}` : null,
       `📦 ${t(`status_${order.status}` as const)}`,
@@ -198,6 +199,13 @@ export default function OrderDetail() {
               </li>
             ))}
           </ul>
+          {/* subtotal + delivery fee (orders placed before delivery fees existed have none) */}
+          {Number(order.delivery_fee) > 0 && (
+            <div className="space-y-1 border-t border-theme px-4 pt-3 text-sm text-2">
+              <div className="flex items-center justify-between"><span>{t('subtotal')}</span><span dir="ltr">{money(Number(order.total) - Number(order.delivery_fee), lang)}</span></div>
+              <div className="flex items-center justify-between"><span>{t('deliveryFee')}</span><span dir="ltr">{money(Number(order.delivery_fee), lang)}</span></div>
+            </div>
+          )}
           <div className="flex items-center justify-between border-t border-theme surface-2 px-4 py-4">
             <span className="font-bold">{t('total')}</span>
             <span className="text-xl font-black" dir="ltr">{money(order.total, lang)}</span>
