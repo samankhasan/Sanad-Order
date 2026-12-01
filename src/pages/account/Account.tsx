@@ -110,7 +110,7 @@ export default function Account() {
           <MenuRow to="/account/terms" icon={<FileText className="size-5" />} label={t('termsTitle')} />
           <MenuRow to="/account/privacy" icon={<Lock className="size-5" />} label={t('privacyTitle')} />
           <MenuRow to="/account/careers" icon={<Briefcase className="size-5" />} label={t('workWithUs')} />
-          {!isDriver && <MenuRow to="/account/tutorials" icon={<PlayCircle className="size-5" />} label={t('tutTitle')} />}
+          <MenuRow to="/account/tutorials" icon={<PlayCircle className="size-5" />} label={t('tutTitle')} />
           <MenuRow onClick={tour.start} icon={<Compass className="size-5" />} label={TOUR_UI[lang].replay} />
           <MenuRow to="/account/about" icon={<Info className="size-5" />} label={t('about')} value={<bdi dir="ltr">v{__APP_VERSION__}</bdi>} />
         </Group>
