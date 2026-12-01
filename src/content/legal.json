@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-28",
+  "updated": "2026-12-01",
   "email": "app@sanadcompany.com",
   "phone": "+964 750 841 8593",
   "terms": {
@@ -297,7 +297,9 @@
             "زانیاری پارەدان: شێوازی پارەدان، بڕ، دۆخی پارەدان و ژمارەی مامەڵە کە دابینکەری پارەدان (FIB، Super Qi، FastPay) بۆمانی دەنێرێت. هەرگیز ژمارەی کارت، وشەی نهێنی یان PIN وەرناگرین.",
             "ئەوەی خۆت دەینووسیت: هەڵسەنگاندن و تێبینی، نامەکانی هاوکاری، و بەشداری لە چالێنج.",
             "زانیاری ئامێر و بەکارهێنان: ناسنامەیەکی بێناوی ئامێر، جۆری ئامێر، وڵات و ناونیشانی IP (بۆ ئامار و پاراستن لە فێڵ)، و کۆدی ئاگادارکردنەوە.",
-            "شوێنی GPS تەنها کاتێک وەردەگرین کە خۆت کلیک لە «دیاریکردنی شوێنی ئێستام» دەکەیت بۆ پاشەکەوتکردنی شوێنی گەیاندن؛ بە بەردەوامی یان لە پشتەوە شوێنت ناگرین. پەیوەندییەکانی مۆبایل و زانیاری کارتی بانکی کۆناکەینەوە."
+            "کڕیاران: شوێنی GPS تەنها کاتێک وەردەگرین کە خۆت کلیک لە «دیاریکردنی شوێنی ئێستام» دەکەیت بۆ پاشەکەوتکردنی شوێنی گەیاندن؛ شوێنی کڕیار بە بەردەوامی یان لە پشتەوە ناگرین. پەیوەندییەکانی مۆبایل و زانیاری کارتی بانکی کۆناکەینەوە.",
+            "گەیەنەران (ئەندامانی ڕۆڵی «دلیڤەری»): کاتێک گەیەنەر داواکارییەکی وەرگرتووە و ئەپەکە کراوەیە، شوێنی وردی (GPS) مۆبایلەکەی بە ڕاستەوخۆیی دەنێردرێت تا داواکارییەکە دەگەیەنرێت. هەروەها بڕی پارەی وەرگیراو لە کڕیار، کاتەکانی وەرگرتن و گەیاندن، و دۆخی «لە کاردا / لە کار نییە» تۆمار دەکرێن. کاتێک گەیاندنی چالاکی نییە، شوێن نانێردرێت.",
+            "هەڵسەنگاندنی گەیاندن: دوای گەیاندن کڕیار دەتوانێت ئەپەکە، پرۆسەی گەیاندن و ئەمانەتی گەیەنەر هەڵبسەنگێنێت و تێبینی بنووسێت."
           ],
           "ar": [
             "معلومات الحساب: الاسم، اسم المستخدم، رقم الهاتف، البريد، المدينة، العنوان وصورة الملف (إن أضفتها).",
@@ -306,7 +308,9 @@
             "بيانات الدفع: طريقة الدفع والمبلغ وحالة الدفع ورقم العملية التي يرسلها مزود الدفع (FIB، Super Qi، FastPay). لا نستلم أبداً أرقام البطاقات أو كلمات المرور أو رمز PIN.",
             "ما تكتبه بنفسك: التقييمات والتعليقات، رسائل الدعم، والمشاركة في التحديات.",
             "معلومات الجهاز والاستخدام: معرّف مجهول للجهاز، نوع الجهاز، الدولة وعنوان IP (للإحصاءات ومنع الاحتيال)، ورمز الإشعارات.",
-            "نجمع موقع GPS فقط عندما تضغط بنفسك «تحديد موقعي الحالي» لحفظ موقع التوصيل، ولا نتتبع موقعك باستمرار أو في الخلفية. لا نجمع جهات الاتصال ولا بيانات البطاقات المصرفية."
+            "الزبائن: نجمع موقع GPS فقط عندما تضغط بنفسك «تحديد موقعي الحالي» لحفظ موقع التوصيل، ولا نتتبع موقع الزبون باستمرار أو في الخلفية. لا نجمع جهات الاتصال ولا بيانات البطاقات المصرفية.",
+            "المندوبون (أعضاء بدور «مندوب توصيل»): عندما يقبل المندوب طلباً والتطبيق مفتوح، يُرسل موقع هاتفه الدقيق (GPS) مباشرةً حتى يتم توصيل الطلب. كما تُسجَّل المبالغ المستلمة من الزبون وأوقات الاستلام والتوصيل وحالة «في العمل / خارج العمل». لا يُرسل الموقع عندما لا يكون لديه توصيل نشط.",
+            "تقييم التوصيل: بعد التوصيل يمكن للزبون تقييم التطبيق وعملية التوصيل وأمانة المندوب وكتابة ملاحظة."
           ],
           "en": [
             "Account: name, username, phone number, e-mail, city, address and profile photo (if you add one).",
@@ -315,7 +319,9 @@
             "Payment data: payment method, amount, payment status and the transaction ID sent to us by the payment provider (FIB, Super Qi, FastPay). We never receive card numbers, passwords or PINs.",
             "What you write: ratings and comments, support messages and challenge participation.",
             "Device and usage: an anonymous device ID, device type, country and IP address (for statistics and fraud prevention), and a push-notification token.",
-            "We only collect a GPS location when you tap \"Use my current location\" to save a delivery address — never continuously or in the background. We do not collect your contacts or bank-card details."
+            "Customers: we only collect a GPS location when you tap \"Use my current location\" to save a delivery address — never continuously or in the background. We do not collect your contacts or bank-card details.",
+            "Delivery drivers (members with the \"driver\" role): while a driver has an accepted delivery and the app is open, the phone's precise location (GPS) is shared live until the order is delivered. We also record the cash collected from the customer, pickup and delivery times, and the on/off-duty status. No location is sent when the driver has no active delivery.",
+            "Delivery ratings: after delivery the customer can rate the app, the delivery process and the driver's honesty, and add a comment."
           ]
         }
       },
@@ -328,18 +334,21 @@
         "p": {
           "ku": [
             "جێبەجێکردن و گەیاندنی داواکارییەکانت بۆ ئەو شوێنەی هەڵتبژاردووە (کارمەندانی گەیاندن خاڵی نەخشەکە دەبینن)، و پەیوەندیکردن پێتەوە دەربارەیان.",
+            "بۆ پیشاندانی شوێنی گەیەنەر بە کڕیاری ئەو داواکارییە و بە ستافی ساناد لە کاتی گەیاندندا، بۆ ڕێکخستنی گەیاندن، و بۆ حیسابکردنی ئەو پارەیەی لای هەر گەیەنەرێکە تا دەیگەڕێنێتەوە بۆ کۆمپانیا.",
             "ناردنی ئاگادارکردنەوە (نوێکاری داواکاری، ئۆفەر، خەڵات) — دەتوانیت لە ڕێکخستنی مۆبایلەکەت بیکوژێنیتەوە.",
             "وەڵامدانەوەی نامەکانت، بەڕێوەبردنی خەڵات و چالێنج، و پیشاندانی هەڵسەنگاندنەکان.",
             "باشترکردنی ئەپ بە ئاماری گشتی، و پاراستنی هەژمارەکان لە فێڵ و بەکارهێنانی خراپ."
           ],
           "ar": [
             "تنفيذ طلباتك وتوصيلها إلى الموقع الذي تختاره (يرى موظفو التوصيل نقطة الخريطة) والتواصل معك بشأنها.",
+            "لعرض موقع المندوب لزبون ذلك الطلب ولموظفي ساناد أثناء التوصيل، ولتنظيم التوصيل، ولحساب النقد الذي بحوزة كل مندوب حتى يسلّمه للشركة.",
             "إرسال الإشعارات (تحديثات الطلبات، العروض، المكافآت) — ويمكنك إيقافها من إعدادات هاتفك.",
             "الرد على رسائلك وإدارة المكافآت والتحديات وعرض التقييمات.",
             "تحسين التطبيق عبر إحصاءات عامة وحماية الحسابات من الاحتيال وسوء الاستخدام."
           ],
           "en": [
             "To process and deliver your orders to the location you choose (delivery staff see the map point), and to contact you about them.",
+            "To show the driver's location to that order's customer and to Sanad staff during the delivery, to organise deliveries, and to work out the cash each driver holds until it is handed to the company.",
             "To send notifications (order updates, offers, rewards) — you can turn them off in your phone's settings.",
             "To answer your messages, run rewards and challenges, and show ratings.",
             "To improve the app with aggregate statistics and to protect accounts against fraud and misuse."
@@ -356,21 +365,27 @@
           "ku": [
             "زانیارییەکانت نافرۆشین و نایدەین بە کۆمپانیای ڕیکلام.",
             "تەنها ئەم دابینکەرانە زانیارییەکان هەڵدەگرن بۆ کارکردنی ئەپەکە: Supabase (داتابەیس و چوونەژوورەوە)، Google Firebase (ئاگادارکردنەوە)، و GitHub (هۆستی ماڵپەڕ).",
+            "نەخشەکان لە OpenStreetMap بار دەکرێن، و دوگمەی «ڕێگا» Google Maps دەکاتەوە؛ ئەو خزمەتگوزاریانە بەپێی سیاسەتی خۆیان کار دەکەن.",
             "بۆ پارەدانی ئەلیکترۆنی، ژمارەی داواکاری و بڕەکە دەنێرینە ئەو دابینکەری پارەدانەی خۆت هەڵتبژاردووە (FIB، Super Qi یان FastPay)، و ئەوان زانیارییەکانت بەپێی یاسا و سیاسەتی تایبەتمەندیی خۆیان مامەڵە پێ دەکەن.",
+            "لە کاتی گەیاندندا: کڕیار ناو، وێنە، ژمارەی مۆبایل و شوێنی ڕاستەوخۆی گەیەنەرەکەی دەبینێت؛ گەیەنەر ناو، ژمارە، ناونیشان و خاڵی نەخشەی کڕیار تەنها بۆ ئەو داواکارییانە دەبینێت کە خۆی دەیانگەیەنێت.",
             "لە هەڵسەنگاندنەکاندا تەنها ناوی یەکەمت و وێنەکەت پیشان دەدرێت؛ ژمارە و ناونیشانت هەرگیز.",
             "تەنها ئەگەر یاسا داوای بکات زانیاری دەدەینە دەسەڵاتی پەیوەندیدار."
           ],
           "ar": [
             "لا نبيع بياناتك ولا نشاركها مع جهات إعلانية.",
             "يحتفظ بالبيانات فقط مزودو الخدمة اللازمون لتشغيل التطبيق: Supabase (قاعدة البيانات وتسجيل الدخول)، Google Firebase (الإشعارات)، وGitHub (استضافة الموقع).",
+            "تُحمَّل الخرائط من OpenStreetMap، ويفتح زر «الملاحة» خرائط Google؛ وتعمل هذه الخدمات وفق سياساتها الخاصة.",
             "للدفع الإلكتروني نرسل رقم الطلب والمبلغ إلى مزود الدفع الذي تختاره (FIB أو Super Qi أو FastPay)، ويعالج بياناتك وفق القانون وسياسة الخصوصية الخاصة به.",
+            "أثناء التوصيل: يرى الزبون اسم مندوبه وصورته ورقمه وموقعه المباشر؛ ويرى المندوب اسم الزبون ورقمه وعنوانه ونقطة الخريطة فقط للطلبات التي يوصلها بنفسه.",
             "في التقييمات يظهر اسمك الأول وصورتك فقط، ولا يظهر رقمك أو عنوانك أبداً.",
             "لا نقدم بيانات للجهات الرسمية إلا إذا طلب القانون ذلك."
           ],
           "en": [
             "We do not sell your data or share it with advertisers.",
             "Only the providers needed to run the app hold data: Supabase (database and sign-in), Google Firebase (notifications) and GitHub (website hosting).",
+            "Maps are loaded from OpenStreetMap, and the \"Navigate\" button opens Google Maps; those services work under their own policies.",
             "For electronic payments we send the order number and amount to the payment provider you choose (FIB, Super Qi or FastPay), which handles your data under the law and its own privacy policy.",
+            "During a delivery: the customer sees their driver's name, photo, phone number and live location; the driver sees the customer's name, phone, address and map point only for the orders they deliver.",
             "Ratings show only your first name and photo — never your phone number or address.",
             "We disclose data to authorities only when the law requires it."
           ]
@@ -386,18 +401,21 @@
           "ku": [
             "زانیارییەکان بە پەیوەندیی شفرەکراو (HTTPS) دەنێردرێن، و هەر ئەندامێک تەنها دەتوانێت زانیاری خۆی ببینێت. تەنها کارمەندانی ڕێگەپێدراوی ساناد دەستیان پێی دەگات.",
             "زانیارییەکانت هەڵدەگیرێن تا هەژمارەکەت هەیە. لە کاتی سڕینەوەی هەژمار، پرۆفایل، داواکاری، نامە و هەڵسەنگاندنەکانت دەسڕدرێنەوە؛ تەنها ئاماری بێناو دەمێنێتەوە.",
+            "شوێنی گەیەنەر: تەنها دوایین شوێنی هەر گەیەنەرێک هەڵدەگیرێت (هەر جارێک شوێنی پێشوو دەسڕێتەوە) و مێژووی ڕێگاکانی تۆمار ناکرێت؛ کاتێک هەژمارەکەی دەسڕێتەوە، شوێنەکەشی دەسڕێتەوە.",
             "تۆماری داواکاری و پارەدان بۆ ماوەی پێویست بەپێی یاساکانی ژمێریاری و باج هەڵدەگیرێن، تەنانەت دوای سڕینەوەی هەژمار، بەبێ زانیاری پەیوەندیکردنی کەسی.",
             "بۆ ڕێگرتن لە گەڕانەوەی هەژمارێکی بلۆککراو، ئامێر، ژمارە و ئیمەیڵەکەی هەڵدەگیرێن، و IP ـەکەی بۆ ٣٠ ڕۆژ."
           ],
           "ar": [
             "تُنقل البيانات عبر اتصال مشفّر (HTTPS)، ولا يرى كل عضو إلا بياناته. ولا يصل إليها إلا موظفو ساناد المخولون.",
             "نحتفظ ببياناتك ما دام حسابك قائماً. عند حذف الحساب تُحذف بيانات الملف والطلبات والرسائل والتقييمات، وتبقى إحصاءات مجهولة فقط.",
+            "موقع المندوب: نحتفظ فقط بآخر موقع لكل مندوب (يُستبدل في كل مرة) ولا نسجّل سجل مساراته؛ ويُحذف عند حذف حسابه.",
             "نحتفظ بسجلات الطلبات والمدفوعات للمدة التي تفرضها قوانين المحاسبة والضرائب، حتى بعد حذف الحساب، دون بيانات الاتصال الشخصية.",
             "لمنع عودة حساب محظور، نحتفظ بجهازه ورقمه وبريده، وبعنوان IP لمدة ٣٠ يوماً."
           ],
           "en": [
             "Data travels over encrypted connections (HTTPS) and each member can only see their own data; only authorised Sanad staff have access.",
             "We keep your data while your account exists. Deleting your account removes your profile, orders, messages and ratings; only anonymous statistics remain.",
+            "Driver location: we keep only each driver's latest position (it is overwritten each time) and no history of their routes; it is deleted with their account.",
             "Order and payment records are kept for as long as accounting and tax law requires, even after an account is deleted, without personal contact details.",
             "To stop a blocked account from returning, we keep its device, phone number and e-mail, and its IP address for 30 days."
           ]
