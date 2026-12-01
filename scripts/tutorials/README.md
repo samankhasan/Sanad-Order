@@ -19,3 +19,10 @@ Topics: `order` (how to order), `address` (add an address), `track` (follow the 
    serve it on port 8765, then `node notifrec.cjs <lang> <outDir>` and `enc.sh` as above.
 
 Captions are in `captions.cjs` (app screens) and `notif.html` (notifications).
+
+## Staff videos and PDF guides
+- Driver / admin videos: `node rec2.cjs <driver|admin-order|admin-cash|admin-product|admin-fees> <lang> <outDir> <key> real-products.json`
+  then `enc.sh` as above. Captions are in `captions2.cjs`.
+- PDF guides: run `rec2.cjs` again with `SHOTS=1` (saves one screenshot per step in `<outDir>/shots`), resize the
+  shots to 420 px wide, then `node guide.cjs <shotsDir> <outDir>` → `guide-<driver|admin>-<lang>.pdf`.
+  `guide.cjs` reads the Noto Kufi fonts from `notif/` (see above).
