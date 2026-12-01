@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Product } from '../lib/types'
+import { usePricing } from './PricingContext'
 
 export interface CartLine {
   product: Product
@@ -9,7 +10,12 @@ export interface CartLine {
 interface Cart {
   lines: CartLine[]
   count: number
+  /** what the member pays (shop prices for wholesale members) */
   total: number
+  /** the same lines at normal (retail) prices */
+  retailTotal: number
+  /** wholesale member below the minimum order → pays retail prices */
+  belowMin: boolean
   qtyOf: (id: string) => number
   add: (p: Product, qty?: number) => void
   setQty: (id: string, qty: number) => void
@@ -29,10 +35,18 @@ export function CartProvider({ children }: { children: ReactNode }) {
     try { localStorage.setItem(KEY, JSON.stringify(lines)) } catch { /* ignore */ }
   }, [lines])
 
-  const value = useMemo<Cart>(() => ({
+  const { isWholesale, priceOf, settings } = usePricing()
+
+  const value = useMemo<Cart>(() => {
+    const retailTotal = lines.reduce((s, l) => s + l.quantity * Number(l.product.price), 0)
+    const shopTotal = lines.reduce((s, l) => s + l.quantity * priceOf(l.product), 0)
+    const belowMin = isWholesale && shopTotal < settings.wholesale_min_order
+    return {
     lines,
     count: lines.reduce((s, l) => s + l.quantity, 0),
-    total: lines.reduce((s, l) => s + l.quantity * Number(l.product.price), 0),
+    total: belowMin ? retailTotal : shopTotal,
+    retailTotal,
+    belowMin,
     qtyOf: id => lines.find(l => l.product.id === id)?.quantity ?? 0,
     add: (p, qty = 1) => setLines(ls => {
       const i = ls.findIndex(l => l.product.id === p.id)
@@ -46,7 +60,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
       : ls.map(l => (l.product.id === id ? { ...l, quantity: qty } : l))),
     remove: id => setLines(ls => ls.filter(l => l.product.id !== id)),
     clear: () => setLines([])
-  }), [lines])
+  }
+  }, [lines, isWholesale, priceOf, settings])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

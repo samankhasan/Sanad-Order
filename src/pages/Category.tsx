@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowDownWideNarrow, PackageOpen, Search, ShoppingBag, X } from 'lucide-react'
 import { usePrefs } from '../context/PrefsContext'
+import { usePricing } from '../context/PricingContext'
 import { useCart } from '../context/CartContext'
 import { useCategories, useProducts, useSubcategories } from '../lib/data'
 import { BackButton, BrandLogo, EmptyState, ErrorBox, PullToRefresh, Skeleton } from '../components/ui'
@@ -16,6 +17,7 @@ type Sort = 'default' | 'price_asc' | 'price_desc' | 'name'
 export default function Category() {
   const { slug } = useParams()
   const { t, catName, lang } = usePrefs()
+  const { priceOf } = usePricing()
   const cart = useCart()
   const { categories } = useCategories()
   const cat = categories?.find(c => c.slug === slug)
@@ -43,11 +45,11 @@ export default function Category() {
     const s = q.trim().toLowerCase()
     let l = subId ? products.filter(p => p.subcategory_id === subId) : [...products]
     if (s) l = l.filter(p => [p.name, p.sku, p.size].some(v => v?.toLowerCase().includes(s)))
-    if (sort === 'price_asc') l.sort((a, b) => a.price - b.price)
-    if (sort === 'price_desc') l.sort((a, b) => b.price - a.price)
+    if (sort === 'price_asc') l.sort((a, b) => priceOf(a) - priceOf(b))
+    if (sort === 'price_desc') l.sort((a, b) => priceOf(b) - priceOf(a))
     if (sort === 'name') l.sort((a, b) => a.name.localeCompare(b.name))
     return l
-  }, [products, q, sort, subId])
+  }, [products, q, sort, subId, priceOf])
 
   const sorts: Sort[] = ['default', 'price_asc', 'price_desc', 'name']
   const sortLabel: Record<Sort, string> = { default: t('all'), price_asc: `${t('price')} ↑`, price_desc: `${t('price')} ↓`, name: 'A–Z' }

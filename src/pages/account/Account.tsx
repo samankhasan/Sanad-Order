@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { Bell, Bike, Compass, Crown, PlayCircle, Briefcase, Building2, MapPin, ChevronLeft, ChevronRight, Download, FileText, Gift, Info, LifeBuoy, Lock, LogOut, Palette, ReceiptText, Share2, ShieldCheck, BadgeCheck, Trophy, UserRound } from 'lucide-react'
+import { Bell, Bike, Compass, Crown, PlayCircle, Briefcase, Building2, MapPin, ChevronLeft, ChevronRight, Download, FileText, Gift, Info, LifeBuoy, Lock, LogOut, Palette, ReceiptText, Share2, ShieldCheck, BadgeCheck, Trophy, UserRound, Store } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useAuth } from '../../context/AuthContext'
 import { useTour } from '../../components/Tour'
@@ -94,6 +94,7 @@ export default function Account() {
             <MenuRow to="/orders" icon={<ReceiptText className="size-5" />} label={t('yourOrders')} value={counts.orders ? num(counts.orders) : undefined} />
             <MenuRow to="/account/rewards" icon={<Gift className="size-5" />} label={t('rewards')} value={counts.rewards ? num(counts.rewards) : undefined} badge={counts.newRewards} />
             <MenuRow to="/account/challenges" icon={<Trophy className="size-5" />} label={t('challenges')} value={counts.challenges ? `${num(counts.challenges)} ${t('ch_active')}` : undefined} />
+            {!isAdmin && !isOperator && <MenuRow to="/account/wholesale" icon={<Store className="size-5" />} label={t('wsTitle')} value={profile?.price_tier === 'wholesale' ? t('wsShop') : undefined} />}
           </>}
           <MenuRow to="/notifications" icon={<Bell className="size-5" />} label={t('notifications')} badge={unread} />
         </Group>

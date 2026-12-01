@@ -16,6 +16,8 @@ export interface Profile {
   /** the company owner (CEO): no other admin can change, block or remove this account */
   is_owner?: boolean
   avatar_url?: string | null
+  /** 'wholesale' = shop owner who buys at shop prices (only admins change it) */
+  price_tier?: 'retail' | 'wholesale'
   created_at: string
 }
 

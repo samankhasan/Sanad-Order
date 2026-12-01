@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Check, ImageOff, Lock, MapPin, Plus, Send, ShoppingBag, Trash2 } from 'lucide-react'
+import { Check, ImageOff, Lock, MapPin, Plus, Send, ShoppingBag, Store, Trash2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import AddressForm from '../components/address/AddressForm'
 import { AddressIcon, AddressSummary } from '../components/address/AddressCard'
 import { usePrefs } from '../context/PrefsContext'
 import { useCart } from '../context/CartContext'
+import { usePricing } from '../context/PricingContext'
 import { useToast } from '../context/ToastContext'
 import { useAddresses, useCategories, useDeliveryZones, usePaymentMethods } from '../lib/data'
 import PaymentLogo, { paymentName } from '../components/PaymentLogo'
@@ -18,6 +19,8 @@ import type { Order } from '../lib/types'
 export default function Cart() {
   const { t, lang, catName } = usePrefs()
   const cart = useCart()
+  const { isWholesale, priceOf, settings } = usePricing()
+  const unit = (p: { id: string; price: number }) => cart.belowMin ? Number(p.price) : priceOf(p)
   const toast = useToast()
   const nav = useNavigate()
   const { categories } = useCategories()
@@ -85,7 +88,7 @@ export default function Cart() {
                     {p.size && <p className="text-xs text-2">{p.size}</p>}
                     <div className="mt-auto flex items-center justify-between gap-2 pt-1">
                       <QtyStepper size="sm" value={quantity} onChange={v => cart.setQty(p.id, v)} />
-                      <span className="text-sm font-extrabold" dir="ltr">{money(p.price * quantity, lang)}</span>
+                      <span className="text-sm font-extrabold" dir="ltr">{money(unit(p) * quantity, lang)}</span>
                     </div>
                   </div>
                 </li>
@@ -93,6 +96,17 @@ export default function Cart() {
             </ul>
           </section>
         ))}
+        {/* shop owner: savings, or how much more is needed for shop prices */}
+        {isWholesale && (
+          <section className={cn('card flex items-center gap-3 p-4', cart.belowMin ? 'border-amber-300' : 'border-emerald-300')}>
+            <span className={cn('grid size-11 shrink-0 place-items-center rounded-xl text-white', cart.belowMin ? 'bg-amber-500' : 'bg-emerald-600')}><Store className="size-5" /></span>
+            <p className="min-w-0 flex-1 text-sm font-bold leading-6">
+              {cart.belowMin
+                ? <>{t('wsBelowMin')} <b dir="ltr">{money(settings.wholesale_min_order - cart.lines.reduce((s, l) => s + l.quantity * priceOf(l.product), 0), lang)}</b></>
+                : <>{t('wsYouSave')} <b className="text-emerald-600 dark:text-emerald-400" dir="ltr">{money(cart.retailTotal - cart.total, lang)}</b></>}
+            </p>
+          </section>
+        )}
         {/* delivery location */}
         <section className="card p-4">
           <div className="mb-2 flex items-center justify-between gap-2">

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
-import { ImageOff, ShoppingBag } from 'lucide-react'
+import { ImageOff, ShoppingBag, Store } from 'lucide-react'
 import { Stars } from './Stars'
 import ProductReviews from './ProductReviews'
 import StockAlertButton from './StockAlertButton'
 import { Sheet, QtyStepper } from './ui'
 import { usePrefs } from '../context/PrefsContext'
 import { useCart } from '../context/CartContext'
+import { usePricing } from '../context/PricingContext'
+import { useAuth } from '../context/AuthContext'
+import { Link } from 'react-router-dom'
 import { useToast } from '../context/ToastContext'
 import { money } from '../lib/format'
 import type { Product } from '../lib/types'
@@ -16,6 +19,8 @@ export default function ProductSheet({ product, accent, onClose, focusRating }: 
   const cart = useCart()
   const toast = useToast()
   const [qty, setQty] = useState(1)
+  const { isWholesale, priceOf } = usePricing()
+  const { session, isStaff, isDriver } = useAuth()
   useEffect(() => { setQty(1) }, [product?.id])
   if (!product) return null
   return (
@@ -35,9 +40,22 @@ export default function ProductSheet({ product, accent, onClose, focusRating }: 
               <span className="text-2">({product.rating_count} {t('ratings')})</span>
             </a>
           )}
-          <p className="mt-2 text-2xl font-black" style={{ color: accent }} dir="ltr">
-            {Number(product.price) > 0 ? money(product.price, lang) : t('priceOnRequest')}
-          </p>
+          {Number(product.price) > 0 && isWholesale ? (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400" dir="ltr">{money(priceOf(product), lang)}</p>
+              {priceOf(product) < Number(product.price) && <p className="text-sm font-semibold text-2 line-through" dir="ltr">{money(product.price, lang)}</p>}
+              <span className="chip bg-emerald-50 text-xs font-extrabold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"><Store className="size-3.5" />{t('wsShopPrice')}</span>
+            </div>
+          ) : (
+            <p className="mt-2 text-2xl font-black" style={{ color: accent }} dir="ltr">
+              {Number(product.price) > 0 ? money(product.price, lang) : t('priceOnRequest')}
+            </p>
+          )}
+          {session && !isWholesale && !isStaff && !isDriver && Number(product.price) > 0 && (
+            <Link to="/account/wholesale" onClick={onClose} className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+              <Store className="size-3.5" />{t('wsAskLink')}
+            </Link>
+          )}
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
           {[

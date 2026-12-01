@@ -24,6 +24,12 @@ export default function AdminLayout() {
     if (!isAdmin) return
     supabase.from('app_errors').select('id', { count: 'exact', head: true }).is('resolved_at', null).then(({ count }) => setOpenErrors(count ?? 0))
   }, [isAdmin, location.pathname])
+  // pending shop-owner requests → badge on People and the Shop owners tab
+  const [wsPending, setWsPending] = useState(0)
+  useEffect(() => {
+    if (!isAdmin) return
+    supabase.from('wholesale_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending').then(({ count }) => setWsPending(count ?? 0))
+  }, [isAdmin, location.pathname])
 
   const groups: { key: string; label: string; icon: typeof ShoppingBag; tabs: Tab[] }[] = [
     { key: 'sales', label: t('grpSales'), icon: ShoppingBag, tabs: [
@@ -40,6 +46,7 @@ export default function AdminLayout() {
     ] },
     { key: 'people', label: t('grpPeople'), icon: Users, tabs: [
       { to: '/admin/customers', label: t('customers') },
+      { to: '/admin/wholesale', label: t('wsShops'), badge: wsPending },
       { to: '/admin/drivers', label: t('navDrivers') },
       { to: '/admin/support', label: t('messages') },
       { to: '/admin/challenges', label: t('challenges') },
@@ -90,7 +97,7 @@ export default function AdminLayout() {
             {groups.map((g, i) => {
               const Icon = g.icon
               const on = i === activeIdx
-              const dot = g.key === 'system' && openErrors > 0
+              const dot = (g.key === 'system' && openErrors > 0) || (g.key === 'people' && wsPending > 0)
               return (
                 <button key={g.key} role="tab" aria-selected={on} onClick={() => openGroup(i)}
                   className={cn('relative z-10 flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[12px] font-extrabold transition-colors sm:flex-row sm:gap-2 sm:text-sm', on ? 'text-[var(--primary)]' : 'text-2')}>

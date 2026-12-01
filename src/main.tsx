@@ -7,6 +7,7 @@ import App from './App'
 import { PrefsProvider } from './context/PrefsContext'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
+import { PricingProvider } from './context/PricingContext'
 import { ToastProvider } from './context/ToastContext'
 import { initNative } from './lib/native'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -34,9 +35,11 @@ createRoot(document.getElementById('root')!).render(
     <PrefsProvider>
       <ToastProvider>
         <AuthProvider>
+          <PricingProvider>
           <CartProvider>
             <App />
           </CartProvider>
+          </PricingProvider>
         </AuthProvider>
       </ToastProvider>
     </PrefsProvider>
