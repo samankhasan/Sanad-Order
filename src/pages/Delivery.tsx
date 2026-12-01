@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Banknote, Bike, CheckCircle2, Clock, LocateFixed, LocateOff, MapPin, MessageCircle, Moon, Navigation, Package, Phone, Power, Store, Undo2 } from 'lucide-react'
+import { Capacitor } from '@capacitor/core'
 import { usePrefs } from '../context/PrefsContext'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
@@ -55,7 +56,7 @@ export default function Delivery() {
   // open on "Mine" when there is something to do
   useEffect(() => { if (board?.mine.length && tab === 'available' && !board.available.length) setTab('mine') }, [board]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { state: share, pos } = useShareLocation(!!board?.mine.length)
+  const { state: share, pos } = useShareLocation(!!board?.mine.length, lang)
 
   async function toggleDuty() {
     if (!status) return
@@ -218,7 +219,7 @@ export default function Delivery() {
               <p className={cn('flex items-start gap-2 rounded-2xl p-3 text-xs font-bold leading-5',
                 share === 'on' ? 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300' : 'bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200')}>
                 {share === 'on' ? <LocateFixed className="mt-0.5 size-4 shrink-0" /> : <LocateOff className="mt-0.5 size-4 shrink-0" />}
-                <span>{share === 'on' ? t('dlvSharing') : t('dlvLocationOff')}<span className="block font-semibold opacity-80">{t('dlvKeepOpen')}</span></span>
+                <span>{share === 'on' ? t('dlvSharing') : t('dlvLocationOff')}<span className="block font-semibold opacity-80">{Capacitor.getPlatform() === 'android' ? t('dlvBgOk') : t('dlvKeepOpen')}</span></span>
               </p>
               {board.mine.map(o => {
                 const dest = o.lat != null && o.lng != null ? { lat: o.lat, lng: o.lng } : null

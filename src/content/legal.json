@@ -298,7 +298,7 @@
             "ئەوەی خۆت دەینووسیت: هەڵسەنگاندن و تێبینی، نامەکانی هاوکاری، و بەشداری لە چالێنج.",
             "زانیاری ئامێر و بەکارهێنان: ناسنامەیەکی بێناوی ئامێر، جۆری ئامێر، وڵات و ناونیشانی IP (بۆ ئامار و پاراستن لە فێڵ)، و کۆدی ئاگادارکردنەوە.",
             "کڕیاران: شوێنی GPS تەنها کاتێک وەردەگرین کە خۆت کلیک لە «دیاریکردنی شوێنی ئێستام» دەکەیت بۆ پاشەکەوتکردنی شوێنی گەیاندن؛ شوێنی کڕیار بە بەردەوامی یان لە پشتەوە ناگرین. پەیوەندییەکانی مۆبایل و زانیاری کارتی بانکی کۆناکەینەوە.",
-            "گەیەنەران (ئەندامانی ڕۆڵی «دلیڤەری»): کاتێک گەیەنەر داواکارییەکی وەرگرتووە و ئەپەکە کراوەیە، شوێنی وردی (GPS) مۆبایلەکەی بە ڕاستەوخۆیی دەنێردرێت تا داواکارییەکە دەگەیەنرێت. هەروەها بڕی پارەی وەرگیراو لە کڕیار، کاتەکانی وەرگرتن و گەیاندن، و دۆخی «لە کاردا / لە کار نییە» تۆمار دەکرێن. کاتێک گەیاندنی چالاکی نییە، شوێن نانێردرێت.",
+            "گەیەنەران (ئەندامانی ڕۆڵی «دلیڤەری»): کاتێک گەیەنەر داواکارییەکی وەرگرتووە، شوێنی وردی (GPS) مۆبایلەکەی بە ڕاستەوخۆیی دەنێردرێت تا داواکارییەکە دەگەیەنرێت؛ لە ئەپی ئەندرۆید ئەمە بەردەوام دەبێت تەنانەت کاتێک ئەپەکە لە پشتەوەیە، و ئاگادارکردنەوەیەکی دیار لە ماوەی ناردندا پیشان دەدرێت. هەروەها بڕی پارەی وەرگیراو لە کڕیار، کاتەکانی وەرگرتن و گەیاندن، و دۆخی «لە کاردا / لە کار نییە» تۆمار دەکرێن. کاتێک گەیاندنی چالاکی نییە، شوێن نانێردرێت.",
             "هەڵسەنگاندنی گەیاندن: دوای گەیاندن کڕیار دەتوانێت ئەپەکە، پرۆسەی گەیاندن و ئەمانەتی گەیەنەر هەڵبسەنگێنێت و تێبینی بنووسێت."
           ],
           "ar": [
@@ -309,7 +309,7 @@
             "ما تكتبه بنفسك: التقييمات والتعليقات، رسائل الدعم، والمشاركة في التحديات.",
             "معلومات الجهاز والاستخدام: معرّف مجهول للجهاز، نوع الجهاز، الدولة وعنوان IP (للإحصاءات ومنع الاحتيال)، ورمز الإشعارات.",
             "الزبائن: نجمع موقع GPS فقط عندما تضغط بنفسك «تحديد موقعي الحالي» لحفظ موقع التوصيل، ولا نتتبع موقع الزبون باستمرار أو في الخلفية. لا نجمع جهات الاتصال ولا بيانات البطاقات المصرفية.",
-            "المندوبون (أعضاء بدور «مندوب توصيل»): عندما يقبل المندوب طلباً والتطبيق مفتوح، يُرسل موقع هاتفه الدقيق (GPS) مباشرةً حتى يتم توصيل الطلب. كما تُسجَّل المبالغ المستلمة من الزبون وأوقات الاستلام والتوصيل وحالة «في العمل / خارج العمل». لا يُرسل الموقع عندما لا يكون لديه توصيل نشط.",
+            "المندوبون (أعضاء بدور «مندوب توصيل»): عندما يقبل المندوب طلباً، يُرسل موقع هاتفه الدقيق (GPS) مباشرةً حتى يتم توصيل الطلب؛ وفي تطبيق أندرويد يستمر ذلك حتى والتطبيق في الخلفية، مع إشعار ظاهر طوال مدة الإرسال. كما تُسجَّل المبالغ المستلمة من الزبون وأوقات الاستلام والتوصيل وحالة «في العمل / خارج العمل». لا يُرسل الموقع عندما لا يكون لديه توصيل نشط.",
             "تقييم التوصيل: بعد التوصيل يمكن للزبون تقييم التطبيق وعملية التوصيل وأمانة المندوب وكتابة ملاحظة."
           ],
           "en": [
@@ -320,7 +320,7 @@
             "What you write: ratings and comments, support messages and challenge participation.",
             "Device and usage: an anonymous device ID, device type, country and IP address (for statistics and fraud prevention), and a push-notification token.",
             "Customers: we only collect a GPS location when you tap \"Use my current location\" to save a delivery address — never continuously or in the background. We do not collect your contacts or bank-card details.",
-            "Delivery drivers (members with the \"driver\" role): while a driver has an accepted delivery and the app is open, the phone's precise location (GPS) is shared live until the order is delivered. We also record the cash collected from the customer, pickup and delivery times, and the on/off-duty status. No location is sent when the driver has no active delivery.",
+            "Delivery drivers (members with the \"driver\" role): while a driver has an accepted delivery, the phone's precise location (GPS) is shared live until the order is delivered; in the Android app this continues while the app is in the background, with a visible notification for as long as it is shared. We also record the cash collected from the customer, pickup and delivery times, and the on/off-duty status. No location is sent when the driver has no active delivery.",
             "Delivery ratings: after delivery the customer can rate the app, the delivery process and the driver's honesty, and add a comment."
           ]
         }
