@@ -50,7 +50,11 @@ jobs:
       - run: npm run build
       - run: npx cap add android
       # Google Play's automatic protection needs Android 7.0+ (SDK 24); Capacitor's default is 23
-      - run: sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/' android/variables.gradle && grep minSdkVersion android/variables.gradle
+      # minSdk 24 (Android 7) for Play protection; target/compile SDK 36 (Android 16) — required by Google Play
+      - run: |
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 24/; s/compileSdkVersion = [0-9]+/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]+/targetSdkVersion = 36/' android/variables.gradle
+          grep -E 'minSdk|compileSdk|targetSdk' android/variables.gradle
+          echo 'android.suppressUnsupportedCompileSdk=36' >> android/gradle.properties
       - name: Firebase, icons, edge-to-edge
         run: |
           cp firebase/google-services.json android/app/
