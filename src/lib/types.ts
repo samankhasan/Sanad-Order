@@ -83,6 +83,9 @@ export interface Order {
   picked_up_at?: string | null
   delivered_at?: string | null
   collected_amount?: number | null
+  /** delivery fee added to the total, and the zone it came from */
+  delivery_fee?: number | null
+  delivery_zone?: string | null
   profiles?: Pick<Profile, 'full_name' | 'phone' | 'shop_name' | 'city' | 'address' | 'username'> | null
 }
 
@@ -213,4 +216,13 @@ export interface DeliverySnapshot {
   details: string | null
   lat: number | null
   lng: number | null
+}
+
+export interface DeliveryZone {
+  code: string
+  name_ku: string
+  name_ar: string
+  name_en: string
+  fee: number
+  sort_order: number
 }

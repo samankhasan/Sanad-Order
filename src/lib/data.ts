@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
-import type { Address, Category, HomeBanner, PaymentMethod, Product, Subcategory } from './types'
+import type { Address, Category, DeliveryZone, HomeBanner, PaymentMethod, Product, Subcategory } from './types'
 
 let categoriesCache: Category[] | null = null
 
@@ -94,6 +94,28 @@ export function useAddresses(userId?: string | null) {
   }, [userId])
   useEffect(() => { load() }, [load])
   return { addresses: data, reload: load }
+}
+
+let zoneCache: { zones: DeliveryZone[]; places: Record<string, string> } | null = null
+/** Delivery zones (fee per zone) and which zone each city belongs to. Admin → Delivery fees edits them. */
+export function useDeliveryZones() {
+  const [data, setData] = useState(zoneCache)
+  const load = useCallback(async () => {
+    const [z, p] = await Promise.all([
+      supabase.from('delivery_zones').select('*').order('sort_order'),
+      supabase.from('delivery_places').select('city, zone')
+    ])
+    zoneCache = { zones: (z.data as DeliveryZone[]) ?? [], places: Object.fromEntries(((p.data as { city: string; zone: string }[]) ?? []).map(r => [r.city.toLowerCase(), r.zone])) }
+    setData(zoneCache)
+  }, [])
+  useEffect(() => { load() }, [load])
+  /** the zone and fee for a city — the same rule the server uses (unknown city → "rest of Iraq") */
+  const quote = (city?: string | null) => {
+    if (!data) return null
+    const code = (city && data.places[city.trim().toLowerCase()]) || 'iraq'
+    return data.zones.find(z => z.code === code) ?? null
+  }
+  return { zones: data?.zones ?? null, places: data?.places ?? null, quote, reload: load }
 }
 
 export const mapsLink = (lat: number, lng: number) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`
