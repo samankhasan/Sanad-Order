@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CheckCheck, Inbox, MessageCircle, Phone, RotateCcw, Send, Trash2 } from 'lucide-react'
+import { CheckCheck, ImageOff, Inbox, MessageCircle, Phone, RotateCcw, Send, Trash2 } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useAuth } from '../../context/AuthContext'
 import { useToast } from '../../context/ToastContext'
@@ -9,6 +9,7 @@ import { ErrorBox, Skeleton, Spinner } from '../../components/ui'
 import { cn, dateTime } from '../../lib/format'
 import { whatsappLink } from '../../lib/contact'
 import type { SupportMessage } from '../../lib/types'
+import { Link } from 'react-router-dom'
 
 type Filter = 'open' | 'closed' | 'all'
 
@@ -58,7 +59,17 @@ function Thread({ m, onChanged }: { m: SupportMessage; onChanged: () => void }) 
           <a href={`tel:+${p.phone}`} aria-label={t('call')} className="grid size-10 place-items-center rounded-xl surface-2"><Phone className="size-5" /></a>
         </>}
       </div>
+      {m.products && (
+        <Link to={`/c/${m.products.categories?.slug ?? ''}?p=${m.products.id}`} className="flex items-center gap-2 rounded-xl border border-[var(--border)] p-1.5 pe-3 text-xs font-bold">
+          {m.products.image_url ? <img src={m.products.image_url} alt="" className="size-9 rounded-lg bg-white object-contain p-0.5" /> : <ImageOff className="size-4 text-2" />}
+          <span className="min-w-0 flex-1 truncate">{m.products.name}</span>
+          <span className="shrink-0 text-[11px] font-semibold text-2">{t('aboutProduct')}</span>
+        </Link>
+      )}
       <p className="whitespace-pre-line rounded-2xl surface-2 p-3 text-sm leading-7">{m.body}</p>
+      {m.image_url && (
+        <a href={m.image_url} target="_blank" rel="noreferrer" className="block w-fit"><img src={m.image_url} alt="" loading="lazy" className="max-h-64 max-w-full rounded-2xl object-cover" /></a>
+      )}
       <div className="space-y-2">
         <textarea rows={2} maxLength={2000} value={reply} onChange={e => setReply(e.target.value)} placeholder={t('writeReply')} className="field resize-none text-sm" />
         <div className="flex flex-wrap items-center gap-1">
@@ -84,7 +95,7 @@ export default function AdminSupport() {
   const [filter, setFilter] = useState<Filter>('open')
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('support_messages').select('*, profiles!support_messages_user_id_fkey(full_name, phone, username, avatar_url)').order('created_at', { ascending: false }).limit(300)
+    const { data, error } = await supabase.from('support_messages').select('*, profiles!support_messages_user_id_fkey(full_name, phone, username, avatar_url), products(id, name, image_url, categories(slug))').order('created_at', { ascending: false }).limit(300)
     if (error) setError(error.message); else setRows(data as SupportMessage[])
   }, [])
   useEffect(() => {

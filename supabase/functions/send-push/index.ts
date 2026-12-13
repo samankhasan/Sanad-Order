@@ -15,11 +15,12 @@
 //   (order_status with status "preparing" or "ready" also alerts every driver on duty: an order waits at the warehouse)
 //   { action: "back_in_stock", product_id }                                  staff → push to members who asked to be told (the in-app
 //                                                                            notification itself is written by the products trigger)
+//   { action: "cart_reminders" }  with header x-cron-token (hourly job)   → members whose cart sat untouched 24 h get one reminder
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-cron-token',
   'Access-Control-Allow-Methods': 'POST, OPTIONS'
 }
 const json = (d: unknown, status = 200) =>
@@ -29,6 +30,11 @@ const BACK_TEXT: Record<string, { title: string; body: string }> = {
   ku: { title: '✅ هاتەوە: ', body: 'ئەو بەرهەمەی چاوەڕێت دەکرد ئێستا بەردەستە. پێش تەواوبوون داوای بکە!' },
   ar: { title: '✅ عاد إلى المخزون: ', body: 'المنتج الذي كنت تنتظره متوفر الآن. اطلبه قبل نفاده!' },
   en: { title: '✅ Back in stock: ', body: 'The product you were waiting for is available again. Order before it runs out!' }
+}
+const CART_TEXT: Record<string, (n: number, first: string) => [string, string]> = {
+  ku: (n, f) => ['🛒 سەبەتەکەت چاوەڕێتە', `${f ? f + (n > 1 ? ` و ${n - 1} کاڵای تر` : '') : `${n} کاڵا`} لە سەبەتەکەتدان. ئامادەی ناردنی داواکاری؟`],
+  ar: (n, f) => ['🛒 سلتك بانتظارك', `${f ? f + (n > 1 ? ` و${n - 1} منتجات أخرى` : '') : `${n} منتجات`} في سلتك. هل أنت جاهز لإرسال الطلب؟`],
+  en: (n, f) => ['🛒 Your cart is waiting', `${f ? f + (n > 1 ? ` and ${n - 1} more` : '') : `${n} items`} in your cart. Ready to place the order?`]
 }
 const REPLY_TEXT: Record<string, string> = { ku: 'وەڵامی نامەکەت درایەوە 💬', ar: 'تم الرد على رسالتك 💬', en: 'We replied to your message 💬' }
 
@@ -155,6 +161,27 @@ Deno.serve(async req => {
   try {
     const url = Deno.env.get('SUPABASE_URL')!
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
+    // hourly job: abandoned-cart reminders (authorised by the token kept in the Vault, not by a user)
+    const cronToken = req.headers.get('x-cron-token')
+    if (cronToken) {
+      const { data: ok } = await admin.rpc('cron_token_ok', { p_token: cronToken })
+      if (ok !== true) return json({ error: 'unauthorized' }, 401)
+      const b = await req.json().catch(() => ({}))
+      if (b.action !== 'cart_reminders') return json({ error: 'unknown_action' }, 400)
+      const { data: due, error } = await admin.rpc('cart_reminders_due')
+      if (error) throw error
+      let sent = 0
+      for (const r of (due ?? []) as { user_id: string; lang: string; items_count: number; first_product: string | null; image_url: string | null }[]) {
+        const l = CART_TEXT[r.lang] ? r.lang : 'ku'
+        const [title, text] = CART_TEXT[l](r.items_count, r.first_product ?? '')
+        // mark first, so a failure later can never remind the same member twice
+        await admin.from('cart_snapshots').update({ reminded_at: new Date().toISOString() }).eq('user_id', r.user_id)
+        await admin.from('notifications').insert({ title, body: text, image_url: r.image_url, link: '/cart', target_user: r.user_id })
+        const { data: rows } = await admin.from('push_tokens').select('token').eq('user_id', r.user_id)
+        sent += (await pushToTokens(admin, (rows ?? []).map(x => x.token), { title, body: text, image_url: r.image_url, link: '/cart' })).sent
+      }
+      return json({ ok: true, members: due?.length ?? 0, sent })
+    }
     const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
     const { data: u, error: ue } = await admin.auth.getUser(jwt)
     if (ue || !u.user) return json({ error: 'unauthorized' }, 401)

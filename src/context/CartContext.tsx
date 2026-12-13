@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Product } from '../lib/types'
 import { usePricing } from './PricingContext'
+import { useAuth } from './AuthContext'
+import { supabase } from '../lib/supabase'
 
 export interface CartLine {
   product: Product
@@ -25,6 +27,7 @@ interface Cart {
 
 const Ctx = createContext<Cart | null>(null)
 const KEY = 'so.cart.v1'
+const SYNC_KEY = 'so.cart.synced.v1'
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>(() => {
@@ -36,6 +39,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [lines])
 
   const { isWholesale, priceOf, settings } = usePricing()
+
+  // keep a copy of a signed-in customer's cart on the server, so an hourly job can remind them once
+  // if it sits untouched for a day (an order or an empty cart removes it)
+  const { session, profile } = useAuth()
+  const uid = session?.user.id
+  const isCustomer = !profile || profile.role === 'customer'
+  const sig = lines.map(l => `${l.product.id}:${l.quantity}`).join(',')
+  useEffect(() => {
+    if (!uid || !isCustomer) return
+    // only real changes count: opening the app must not restart the 24 h clock
+    const mark = `${uid}|${sig}`
+    try { if (localStorage.getItem(SYNC_KEY) === mark) return } catch { /* ignore */ }
+    const t = setTimeout(() => {
+      const q = sig
+        ? supabase.from('cart_snapshots').upsert({
+            user_id: uid,
+            items: lines.map(l => ({ product_id: l.product.id, quantity: l.quantity })),
+            items_count: lines.reduce((s, l) => s + l.quantity, 0),
+            updated_at: new Date().toISOString()
+          })
+        : supabase.from('cart_snapshots').delete().eq('user_id', uid)
+      q.then(({ error }) => { if (!error) try { localStorage.setItem(SYNC_KEY, mark) } catch { /* ignore */ } }, () => { /* offline: retried next time */ })
+    }, 3000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, isCustomer, sig])
 
   const value = useMemo<Cart>(() => {
     const retailTotal = lines.reduce((s, l) => s + l.quantity * Number(l.product.price), 0)

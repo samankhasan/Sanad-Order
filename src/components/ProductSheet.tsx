@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ImageOff, ShoppingBag, Store } from 'lucide-react'
+import { BookOpen, Clock, Droplets, ImageOff, Layers, MessageCircleQuestion, PlayCircle, ShoppingBag, Store } from 'lucide-react'
 import { Stars } from './Stars'
 import ProductReviews from './ProductReviews'
 import StockAlertButton from './StockAlertButton'
@@ -74,6 +74,38 @@ export default function ProductSheet({ product, accent, onClose, focusRating }: 
           const d = (lang === 'ar' ? product.description_ar : lang === 'en' ? product.description_en : null) || product.description
           return d && <p dir="auto" className="whitespace-pre-line text-sm leading-relaxed text-2">{d}</p>
         })()}
+        {/* how to use: coats, drying time, coverage, steps and a video */}
+        {(() => {
+          const u = (lang === 'ar' ? product.usage_ar : lang === 'en' ? product.usage_en : null) || product.usage
+          const facts = [
+            product.coats ? { icon: Layers, label: t('coats'), value: String(product.coats) } : null,
+            product.dry_hours != null ? { icon: Clock, label: t('dryTime'), value: `${Number(product.dry_hours)} ${t('hoursShort')}` } : null,
+            product.coverage ? { icon: Droplets, label: t('coverage'), value: product.coverage } : null
+          ].filter(Boolean) as { icon: typeof Layers; label: string; value: string }[]
+          if (!u && !facts.length && !product.video_url) return null
+          return (
+            <section className="space-y-3 rounded-3xl border border-[var(--border)] p-4">
+              <h3 className="flex items-center gap-2 font-extrabold"><BookOpen className="size-5" style={{ color: accent }} />{t('howToUse')}</h3>
+              {!!facts.length && (
+                <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>
+                  {facts.map(x => (
+                    <div key={x.label} className="rounded-2xl surface-2 p-2.5 text-center">
+                      <x.icon className="mx-auto size-4 text-2" />
+                      <p className="mt-1 text-[11px] font-semibold text-2">{x.label}</p>
+                      <p className="truncate text-sm font-extrabold" dir="auto">{x.value}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {u && <p dir="auto" className="whitespace-pre-line text-sm leading-7">{u}</p>}
+              {product.video_url && (
+                <a href={product.video_url} target="_blank" rel="noreferrer" className="btn min-h-12 w-full bg-rose-600 text-sm text-white">
+                  <PlayCircle className="size-5" />{t('watchVideo')}
+                </a>
+              )}
+            </section>
+          )
+        })()}
         {product.in_stock ? (
         <div className="flex flex-col items-stretch gap-3 pt-2 xs:flex-row xs:items-center">
           <div className="flex justify-center"><QtyStepper value={qty} onChange={setQty} min={1} /></div>
@@ -88,6 +120,15 @@ export default function ProductSheet({ product, accent, onClose, focusRating }: 
           </button>
         </div>
         ) : <div className="pt-2"><StockAlertButton productId={product.id} /></div>}
+        {session && !isStaff && !isDriver && (
+          <Link to={`/support?p=${product.id}`} onClick={onClose} className="flex items-center gap-3 rounded-3xl surface-2 p-3.5 active:opacity-80">
+            <span className="grid size-11 shrink-0 place-items-center rounded-2xl text-white" style={{ background: accent || '#0b1220' }}><MessageCircleQuestion className="size-5" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-extrabold">{t('askExpert')}</span>
+              <span className="block text-xs text-2">{t('askExpertShort')}</span>
+            </span>
+          </Link>
+        )}
         <ProductReviews productId={product.id} focus={focusRating} />
       </div>
     </Sheet>
