@@ -73,8 +73,15 @@ export default function AdminWholesale() {
         <button disabled={busy === 'settings'} onClick={saveSettings} className="btn btn-primary w-full">{busy === 'settings' ? <Spinner className="size-4" /> : <Save className="size-4" />}{t('save')}</button>
       </section>
 
-      <h2 className="flex items-center gap-2 px-1 text-xs font-extrabold uppercase tracking-wide text-2"><Clock className="size-4" />{t('wsRequests')} <span dir="ltr">{reqs.length}</span></h2>
-      {reqs.length === 0 ? <p className="card p-6 text-center text-sm text-2">{t('wsNoRequests')}</p> : (
+      {/* shop prices are given by an admin only: Members → a member → "Make shop owner" */}
+      <section className="card space-y-3 p-4">
+        <p className="text-sm font-extrabold">{t('wsHowToGive')}</p>
+        <p className="text-xs leading-6 text-2">{t('wsHowToGiveHint')}</p>
+        <Link to="/admin/customers" className="btn min-h-12 w-full bg-emerald-600 text-sm text-white"><Store className="size-4" />{t('wsOpenMembers')}</Link>
+      </section>
+
+      {reqs.length > 0 && <h2 className="flex items-center gap-2 px-1 text-xs font-extrabold uppercase tracking-wide text-2"><Clock className="size-4" />{t('wsRequests')} <span dir="ltr">{reqs.length}</span></h2>}
+      {reqs.length === 0 ? null : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {reqs.map(r => (
             <li key={r.id} className="card p-4">

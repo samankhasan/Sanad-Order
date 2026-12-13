@@ -51,11 +51,6 @@ export default function ProductSheet({ product, accent, onClose, focusRating }: 
               {Number(product.price) > 0 ? money(product.price, lang) : t('priceOnRequest')}
             </p>
           )}
-          {session && !isWholesale && !isStaff && !isDriver && Number(product.price) > 0 && (
-            <Link to="/account/wholesale" onClick={onClose} className="mt-1.5 inline-flex min-h-9 items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
-              <Store className="size-3.5" />{t('wsAskLink')}
-            </Link>
-          )}
         </div>
         <div className="grid grid-cols-3 gap-2 text-center">
           {[

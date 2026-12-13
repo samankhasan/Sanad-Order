@@ -94,7 +94,7 @@ export default function Account() {
             <MenuRow to="/orders" icon={<ReceiptText className="size-5" />} label={t('yourOrders')} value={counts.orders ? num(counts.orders) : undefined} />
             <MenuRow to="/account/rewards" icon={<Gift className="size-5" />} label={t('rewards')} value={counts.rewards ? num(counts.rewards) : undefined} badge={counts.newRewards} />
             <MenuRow to="/account/challenges" icon={<Trophy className="size-5" />} label={t('challenges')} value={counts.challenges ? `${num(counts.challenges)} ${t('ch_active')}` : undefined} />
-            {!isAdmin && !isOperator && <MenuRow to="/account/wholesale" icon={<Store className="size-5" />} label={t('wsTitle')} value={profile?.price_tier === 'wholesale' ? t('wsShop') : undefined} />}
+            {profile?.price_tier === 'wholesale' && !isAdmin && !isOperator && <MenuRow to="/account/wholesale" icon={<Store className="size-5" />} label={t('wsShopAccount')} value={t('wsShop')} />}
           </>}
           <MenuRow to="/notifications" icon={<Bell className="size-5" />} label={t('notifications')} badge={unread} />
         </Group>
