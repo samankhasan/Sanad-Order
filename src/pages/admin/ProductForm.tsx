@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
-import { Camera, Trash2, X, Languages, Store } from 'lucide-react'
+import { BookOpen, Camera, Trash2, X, Languages, Store } from 'lucide-react'
 import { usePrefs } from '../../context/PrefsContext'
 import { useToast } from '../../context/ToastContext'
 import { useCategories, useSubcategories } from '../../lib/data'
@@ -11,6 +11,8 @@ import { PRESETS, uploadOptimized } from '../../lib/image'
 import { Sheet, Spinner } from '../../components/ui'
 import { cn } from '../../lib/format'
 import { UNITS, type Product } from '../../lib/types'
+
+type TField = 'description' | 'usage'
 
 export default function ProductForm({ product, defaultCategory, onClose, onSaved }: { product: Product | null; defaultCategory: string; onClose: () => void; onSaved: () => void }) {
   const { t, catName, lang } = usePrefs()
@@ -25,6 +27,13 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
     description: product?.description ?? '',
     description_ar: product?.description_ar ?? '',
     description_en: product?.description_en ?? '',
+    usage: product?.usage ?? '',
+    usage_ar: product?.usage_ar ?? '',
+    usage_en: product?.usage_en ?? '',
+    coats: product?.coats ? String(product.coats) : '',
+    dry_hours: product?.dry_hours != null ? String(Number(product.dry_hours)) : '',
+    coverage: product?.coverage ?? '',
+    video_url: product?.video_url ?? '',
     sku: product?.sku ?? '',
     size: product?.size ?? '',
     unit: product?.unit ?? 'piece',
@@ -44,23 +53,27 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF(s => ({ ...s, [k]: v }))
   const { subcategories } = useSubcategories(f.category_id, { includeHidden: true })
   // description: written in Kurdish, Arabic and English filled in by machine translation (editable)
+  // (the usage guide works the same way)
   const [descLang, setDescLang] = useState<'ku' | 'ar' | 'en'>('ku')
-  const [translating, setTranslating] = useState(false)
-  async function translateDesc(targets: ('ar' | 'en')[]) {
-    if (!f.description.trim() || !targets.length) return {}
-    setTranslating(true)
+  const [usageLang, setUsageLang] = useState<'ku' | 'ar' | 'en'>('ku')
+  const [translatingField, setTranslating] = useState<TField | null>(null)
+  const translating = translatingField === 'description'
+  async function translateField(field: TField, targets: ('ar' | 'en')[]) {
+    if (!f[field].trim() || !targets.length) return {}
+    setTranslating(field)
     try {
-      const { data, error } = await supabase.functions.invoke('translate', { body: { text: f.description, from: 'ckb', to: targets } })
+      const { data, error } = await supabase.functions.invoke('translate', { body: { text: f[field], from: 'ckb', to: targets } })
       if (error || data?.error) throw new Error(data?.error || error?.message)
       const out: Partial<Record<'ar' | 'en', string>> = {}
       targets.forEach(l => { if (data[l]) out[l] = String(data[l]) })
-      setF(s => ({ ...s, ...(out.ar ? { description_ar: out.ar } : {}), ...(out.en ? { description_en: out.en } : {}) }))
+      setF(s => ({ ...s, ...(out.ar ? { [`${field}_ar`]: out.ar } : {}), ...(out.en ? { [`${field}_en`]: out.en } : {}) }))
       return out
     } catch {
       toast(t('translateFailed'), 'error')
       return {}
-    } finally { setTranslating(false) }
+    } finally { setTranslating(null) }
   }
+  const translateDesc = (targets: ('ar' | 'en')[]) => translateField('description', targets)
 
   async function upload(file: File) {
     setBusy('upload')
@@ -76,8 +89,15 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
     // Arabic / English left empty → translate them from the Kurdish before saving
     const missing = (['ar', 'en'] as const).filter(l => !f[l === 'ar' ? 'description_ar' : 'description_en'].trim())
     const auto = f.description.trim() && missing.length ? await translateDesc([...missing]) : {}
+    const uMissing = (['ar', 'en'] as const).filter(l => !f[l === 'ar' ? 'usage_ar' : 'usage_en'].trim())
+    const uAuto = f.usage.trim() && uMissing.length ? await translateField('usage', [...uMissing]) : {}
+    const video = f.video_url.trim()
+    if (video && !/^https:\/\//i.test(video)) { setBusy(null); toast(t('videoUrlHttps'), 'error'); return }
     const payload = { ...f, subcategory_id: f.subcategory_id || null, price: Number(f.price) || 0, name: f.name.trim(), description: f.description || null,
       description_ar: (f.description_ar || auto.ar || '').trim() || null, description_en: (f.description_en || auto.en || '').trim() || null,
+      usage: f.usage.trim() || null, usage_ar: (f.usage_ar || uAuto.ar || '').trim() || null, usage_en: (f.usage_en || uAuto.en || '').trim() || null,
+      coats: Number(f.coats) || null, dry_hours: f.dry_hours.trim() === '' ? null : Math.max(0, Number(f.dry_hours) || 0),
+      coverage: f.coverage.trim().slice(0, 40) || null, video_url: video || null,
       sku: f.sku || null, size: f.size || null, image_url: f.image_url || null }
     const { data: saved, error } = product
       ? await supabase.from('products').update(payload).eq('id', product.id).select('id').single()
@@ -192,6 +212,47 @@ export default function ProductForm({ product, defaultCategory, onClose, onSaved
           {descLang === 'en' && <textarea rows={4} dir="ltr" lang="en" className="field resize-none" value={f.description_en} onChange={e => set('description_en', e.target.value)} />}
           <p className="mt-1 text-[11px] leading-5 text-2">{t('descTranslateHint')}</p>
         </div>
+
+        {/* how to use: steps in three languages + coats, drying time, coverage, a video */}
+        <details className="rounded-2xl border border-[var(--border)] p-3" open={!!(f.usage || f.coats || f.dry_hours || f.coverage || f.video_url)}>
+          <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 font-extrabold"><BookOpen className="size-5 text-[var(--primary)]" />{t('usageGuide')}<span className="ms-auto text-[11px] font-semibold text-2">{t('optional')}</span></summary>
+          <div className="mt-3 space-y-3">
+            <div className="grid grid-cols-3 items-end gap-2">
+              <div>
+                <label className="label">{t('coats')}</label>
+                <select className="field" value={f.coats} onChange={e => set('coats', e.target.value)}>
+                  <option value="">—</option>
+                  {[1, 2, 3, 4].map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </div>
+              <div><label className="label">{t('dryHours')}</label><input className="field" dir="ltr" inputMode="decimal" placeholder="2" value={f.dry_hours} onChange={e => set('dry_hours', e.target.value.replace(/[^\d.]/g, ''))} /></div>
+              <div><label className="label">{t('coverage')}</label><input className="field" dir="ltr" maxLength={40} placeholder="10–12 m²/L" value={f.coverage} onChange={e => set('coverage', e.target.value)} /></div>
+            </div>
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="label !mb-0">{t('usageSteps')}</label>
+                <button type="button" disabled={!!translatingField || !f.usage.trim()} onClick={() => {
+                  if ((f.usage_ar || f.usage_en) && !confirm(t('retranslateConfirm'))) return
+                  translateField('usage', ['ar', 'en'])
+                }} className="flex min-h-9 items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold text-[var(--primary)] disabled:opacity-40">
+                  {translatingField === 'usage' ? <Spinner className="size-3.5" /> : <Languages className="size-4" />}{translatingField === 'usage' ? t('translating') : t('autoTranslate')}
+                </button>
+              </div>
+              <div className="mb-2 grid grid-cols-3 gap-1 rounded-2xl surface-2 p-1">
+                {([['ku', 'کوردی', f.usage], ['ar', 'العربية', f.usage_ar], ['en', 'English', f.usage_en]] as const).map(([k, label, val]) => (
+                  <button type="button" key={k} onClick={() => setUsageLang(k)} className={cn('flex min-h-10 items-center justify-center gap-1.5 rounded-xl text-xs font-bold', usageLang === k ? 'surface shadow' : 'text-2')}>
+                    {label}{val.trim() ? <span className="size-1.5 rounded-full bg-emerald-500" /> : <span className="size-1.5 rounded-full bg-gray-300 dark:bg-gray-600" />}
+                  </button>
+                ))}
+              </div>
+              {usageLang === 'ku' && <textarea rows={5} dir="rtl" className="field resize-none" placeholder={t('usagePlaceholder')} value={f.usage} onChange={e => set('usage', e.target.value)} />}
+              {usageLang === 'ar' && <textarea rows={5} dir="rtl" lang="ar" className="field resize-none" value={f.usage_ar} onChange={e => set('usage_ar', e.target.value)} />}
+              {usageLang === 'en' && <textarea rows={5} dir="ltr" lang="en" className="field resize-none" value={f.usage_en} onChange={e => set('usage_en', e.target.value)} />}
+              <p className="mt-1 text-[11px] leading-5 text-2">{t('usageHint')}</p>
+            </div>
+            <div><label className="label">{t('videoLink')}</label><input className="field" dir="ltr" type="url" inputMode="url" placeholder="https://youtube.com/…" value={f.video_url} onChange={e => set('video_url', e.target.value)} /></div>
+          </div>
+        </details>
 
         <div className="grid grid-cols-2 gap-2">
           {([['in_stock', t('inStock')], ['is_active', t('active')]] as const).map(([k, label]) => (

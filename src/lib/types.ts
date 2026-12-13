@@ -63,6 +63,14 @@ export interface Product {
   created_at: string
   rating_avg?: number
   rating_count?: number
+  /** how to use (Kurdish; Arabic / English below), coats, drying time in hours, coverage (e.g. "10–12 m²/L"), a https video link */
+  usage?: string | null
+  usage_ar?: string | null
+  usage_en?: string | null
+  coats?: number | null
+  dry_hours?: number | null
+  coverage?: string | null
+  video_url?: string | null
 }
 
 export interface Order {
@@ -136,6 +144,11 @@ export interface SupportMessage {
   replied_at: string | null
   status: 'open' | 'closed'
   created_at: string
+  /** a photo the member attached (ask an expert) */
+  image_url?: string | null
+  /** the product the question is about */
+  product_id?: string | null
+  products?: { id: string; name: string; image_url: string | null; categories?: { slug: string } | null } | null
   profiles?: Pick<Profile, 'full_name' | 'phone' | 'username' | 'avatar_url'> | null
 }
 

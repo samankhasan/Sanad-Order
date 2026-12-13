@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { AtSign, Check, MapPin, MessageCircle, Phone, Printer, RotateCcw, XCircle } from 'lucide-react'
+import { AtSign, Check, FileDown, MapPin, MessageCircle, Phone, Printer, RotateCcw, XCircle } from 'lucide-react'
 import { placeLabel } from '../lib/iraq'
 import { usePrefs } from '../context/PrefsContext'
 import { useAuth } from '../context/AuthContext'
@@ -109,6 +109,43 @@ export default function OrderDetail() {
     ]
     const to = forCompany ? ORDER_WHATSAPP.e164 : (d?.phone || order.profiles?.phone || '').replace(/\D/g, '')
     window.open(whatsappLink(to, lines.filter(l => l !== null).join('\n')), '_blank', 'noopener')
+  }
+
+  /** PDF receipt: share sheet on the phone (WhatsApp, Files…), a download in the browser */
+  async function receipt() {
+    if (!order || !items) return
+    setBusy('pdf')
+    try {
+      const [{ receiptPdf }, { saveFile }] = await Promise.all([import('../lib/receipt'), import('../lib/xlsx')])
+      const d = order.delivery
+      const pay = methods?.find(m => m.code === (order.payment_method ?? 'cash'))
+      const fee = Number(order.delivery_fee) || 0
+      const sub = items.reduce((s, i) => s + Number(i.line_total), 0)
+      const blob = await receiptPdf({
+        rtl: lang !== 'en',
+        labels: {
+          receipt: t('receipt'), order: t('order'), date: t('date'), customer: t('customer'), address: t('address'), payment: t('paymentMethod'),
+          status: t('status'), item: t('product'), qty: t('quantity'), price: t('unitPrice'), amount: t('amount'), subtotal: t('subtotal'),
+          delivery: t('deliveryFee'), total: t('total'), note: t('note'), thanks: t('receiptThanks'), page: t('page')
+        },
+        orderNo: String(order.order_no),
+        date: dateTime(order.created_at, lang),
+        customer: d?.name || order.profiles?.full_name || order.profiles?.shop_name || '—',
+        phone: (x => x && `\u2066+${x}\u2069`)(String(d?.phone || order.profiles?.phone || '').replace(/\D/g, '')) || undefined,
+        address: d ? [placeLabel(d.city, lang), d.label, d.details].filter(Boolean).join(' — ') : [placeLabel(order.profiles?.city, lang), order.profiles?.address].filter(Boolean).join(' — '),
+        payment: pay ? paymentName(pay, lang) : undefined,
+        status: t(`status_${order.status}` as const),
+        note: order.note || undefined,
+        items: items.map(i => ({ name: i.product_name, sub: i.size || undefined, qty: String(i.quantity), price: money(i.unit_price, lang), total: money(i.line_total, lang) })),
+        subtotal: money(sub, lang),
+        deliveryFee: fee > 0 ? money(fee, lang) : undefined,
+        total: money(order.total, lang),
+        phones: SUPPORT_PHONES.map(p => p.display),
+        logoUrl: assetUrl('brands/sanad-mark.png')
+      })
+      await saveFile(blob, `Sanad-Order-${order.order_no}.pdf`)
+    } catch (e) { toast((e as Error).message, 'error') }
+    setBusy(null)
   }
 
   if (error) return <><PageHeader title={t('order')} back /><ErrorBox message={error} onRetry={load} /></>
@@ -269,6 +306,7 @@ export default function OrderDetail() {
 
         <div className="no-print grid grid-cols-2 gap-2">
           <button onClick={whatsapp} className="btn col-span-2 min-h-14 bg-[#25D366] text-white"><MessageCircle className="size-5 shrink-0" /><span className="truncate">{isAdmin && order.user_id !== session?.user.id ? t('waToCustomer') : t('waMessageUs')}</span></button>
+          <button disabled={busy === 'pdf' || !items} onClick={receipt} className="btn btn-ghost col-span-2">{busy === 'pdf' ? <Spinner className="size-4" /> : <FileDown className="size-5" />}{t('downloadReceipt')}</button>
           {order.user_id === session?.user.id && <button onClick={reorder} className="btn btn-ghost col-span-2"><RotateCcw className="size-5" />{t('reorder')}</button>}
           {order.user_id === session?.user.id && order.status === 'pending' && (
             <button disabled={!!busy} onClick={cancel} className="btn btn-danger col-span-2">{busy === 'cancel' && <Spinner className="size-4" />}{t('cancelOrder')}</button>
