@@ -24,3 +24,15 @@ if missing:
     s = s.replace('</manifest>', lines + '</manifest>', 1)
     open(p, 'w', encoding='utf-8').write(s)
 print('deep link + location permission ok')
+
+# GPS is useful but not required: without this, Play hides the app from devices with no GPS
+# (most tablets, Chromebooks / desktop) because the location permissions imply the hardware.
+if 'xmlns:tools=' not in s:
+    s = s.replace('<manifest ', '<manifest xmlns:tools="http://schemas.android.com/tools" ', 1)
+feats = ['android.hardware.location', 'android.hardware.location.gps', 'android.hardware.location.network']
+add = ''.join(f'    <uses-feature android:name="{f}" android:required="false" tools:node="replace" />\n'
+              for f in feats if f'"{f}"' not in s)
+if add:
+    s = s.replace('</manifest>', add + '</manifest>', 1)
+    open(p, 'w', encoding='utf-8').write(s)
+print('location hardware optional ok')
