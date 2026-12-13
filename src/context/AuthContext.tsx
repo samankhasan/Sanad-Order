@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { Profile } from '../lib/types'
@@ -25,6 +25,10 @@ interface Auth {
 }
 
 const Ctx = createContext<Auth | null>(null)
+const PROFILE_KEY = 'so.profile.v1'
+function readProfile(uid: string): Profile | null {
+  try { const p = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null') as Profile | null; return p?.id === uid ? p : null } catch { return null }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
@@ -32,10 +36,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [recovery, setRecovery] = useState(false)
 
-  const loadProfile = useCallback(async (uid: string | undefined) => {
-    if (!uid) { setProfile(null); return }
-    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
-    setProfile((data as Profile) ?? null)
+  // the profile is cached on the device, so the app opens at once with the last known profile
+  // (role, name…) and refreshes it from the server in the background; one request at a time per member
+  const inflight = useRef<{ uid: string; p: Promise<void> } | null>(null)
+  const loadProfile = useCallback((uid: string | undefined): Promise<void> => {
+    if (!uid) { setProfile(null); try { localStorage.removeItem(PROFILE_KEY) } catch { /* ignore */ } return Promise.resolve() }
+    if (inflight.current?.uid === uid) return inflight.current.p
+    const p = (async () => {
+      const { data, error } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
+      if (error) return // offline / slow network: keep the cached profile
+      setProfile((data as Profile) ?? null)
+      try { if (data) localStorage.setItem(PROFILE_KEY, JSON.stringify(data)); else localStorage.removeItem(PROFILE_KEY) } catch { /* ignore */ }
+    })().finally(() => { if (inflight.current?.p === p) inflight.current = null })
+    inflight.current = { uid, p }
+    return p
   }, [])
 
   useEffect(() => {
@@ -59,8 +73,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     consumeRecoveryLink().catch(() => {}).finally(() => supabase.auth.getSession().then(async ({ data }) => {
       setSession(data.session)
       trackVisit(data.session?.user.id ?? null)
-      await loadProfile(data.session?.user.id)
-      setLoading(false)
+      const uid = data.session?.user.id
+      const cached = uid ? readProfile(uid) : null
+      if (cached) { setProfile(cached); setLoading(false); loadProfile(uid) } // show the app now, refresh quietly
+      else { await loadProfile(uid); setLoading(false) }
     }))
     const { data: sub } = supabase.auth.onAuthStateChange((e, s) => {
       if (e === 'PASSWORD_RECOVERY') setRecovery(true)
