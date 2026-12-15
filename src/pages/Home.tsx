@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
-import { Bell, BellRing, ChevronLeft, ChevronRight, Flame, LifeBuoy, MessageCircle, Star, PackageSearch, ReceiptText, RotateCcw, Search, Sparkles, X } from 'lucide-react'
+import { Bell, BellRing, ChevronLeft, ChevronRight, Flame, LifeBuoy, Star, PackageSearch, ReceiptText, RotateCcw, Search, Sparkles, X } from 'lucide-react'
 import { usePrefs } from '../context/PrefsContext'
 import { useAuth } from '../context/AuthContext'
 import { useNotifications } from '../context/NotificationsContext'
@@ -10,6 +10,7 @@ import { useBanners, useCategories, usePopularProducts, useProducts } from '../l
 import { supabase } from '../lib/supabase'
 import { BrandLogo, EmptyState, ErrorBox, PullToRefresh, Skeleton, Spinner, StatusBadge } from '../components/ui'
 import ProductCard from '../components/ProductCard'
+import CreditFooter from '../components/CreditFooter'
 import ProductSheet from '../components/ProductSheet'
 import { assetUrl, cn, money } from '../lib/format'
 import type { HomeBanner, Order, Product } from '../lib/types'
@@ -340,12 +341,7 @@ export default function Home() {
 
             <footer className="flex flex-col items-center gap-1.5 pt-2 text-center text-xs font-semibold text-2">
               <div className="mb-1 h-1 w-16 rounded-full sanad-stripe" />
-              <p dir="ltr">Sanad Company © 2026</p>
-              <p dir="ltr">Created by{' '}
-                <a href="https://wa.me/9647508418593" target="_blank" rel="noreferrer" className="inline-flex min-h-8 items-center gap-1 font-extrabold text-[#25D366] underline-offset-2 hover:underline">
-                  Saman <MessageCircle className="size-3.5" />
-                </a>
-              </p>
+              <CreditFooter />
             </footer>
           </>
         )}
