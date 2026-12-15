@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
-import { Bell, BellRing, ChevronLeft, ChevronRight, Flame, LifeBuoy, Star, PackageSearch, ReceiptText, RotateCcw, Search, Sparkles, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Bell, BellRing, ChevronLeft, ChevronRight, CircleHelp, Flame, MessageCircle, Star, PackageSearch, ReceiptText, RotateCcw, Search, Sparkles, Truck, X } from 'lucide-react'
 import { usePrefs } from '../context/PrefsContext'
 import { useAuth } from '../context/AuthContext'
 import { useNotifications } from '../context/NotificationsContext'
@@ -13,8 +13,7 @@ import ProductCard from '../components/ProductCard'
 import CreditFooter from '../components/CreditFooter'
 import ProductSheet from '../components/ProductSheet'
 import { assetUrl, cn, money } from '../lib/format'
-import type { HomeBanner, Order, Product } from '../lib/types'
-import { setStatusBarOverride } from '../lib/native'
+import type { HomeBanner, Order, OrderStatus, Product } from '../lib/types'
 import { enablePush, isNative, pushState } from '../lib/push'
 
 function SectionTitle({ title, to, icon }: { title: string; to?: string; icon?: React.ReactNode }) {
@@ -26,6 +25,9 @@ function SectionTitle({ title, to, icon }: { title: string; to?: string; icon?: 
     </div>
   )
 }
+
+const TRACK_STEPS: OrderStatus[] = ['confirmed', 'preparing', 'on_the_way', 'delivered']
+const STEP_OF: Record<OrderStatus, number> = { pending: 0, confirmed: 1, preparing: 2, ready: 2, on_the_way: 3, delivered: 4, cancelled: 0 }
 
 type StripTab = { key: string; label: string; icon: React.ReactNode; items: Product[]; ranked?: boolean; empty?: string }
 
@@ -47,11 +49,9 @@ function ProductStrip({ tabs, accentOf, onOpen }: { tabs: StripTab[]; accentOf: 
         ))}
       </div>
       {tab.items.length === 0 && tab.empty && <p className="card p-6 text-center text-sm font-semibold text-2">{tab.empty}</p>}
-      <div key={tab.key} className="no-scrollbar -mx-[var(--gutter)] flex snap-x gap-3 overflow-x-auto px-[var(--gutter)] pb-1">
-        {tab.items.map((p, i) => (
-          <div key={p.id} className="w-[44%] max-w-[200px] shrink-0 snap-start xs:w-[40%] sm:w-48">
-            <ProductCard index={i} product={p} accent={accentOf(p.category_id)} onOpen={() => onOpen(p)} rank={tab.ranked ? i + 1 : undefined} />
-          </div>
+      <div key={tab.key} className="grid-products">
+        {tab.items.slice(0, 6).map((p, i) => (
+          <ProductCard key={p.id} index={i} product={p} accent={accentOf(p.category_id)} onOpen={() => onOpen(p)} rank={tab.ranked ? i + 1 : undefined} />
         ))}
       </div>
     </section>
@@ -159,7 +159,6 @@ export default function Home() {
   function pushLater() { try { localStorage.setItem('so.pushAskLater', String(Date.now())) } catch { /* ignore */ } setAskPush(false) }
 
   const rateProduct = useMemo(() => products?.find(p => p.id === toRate) ?? null, [products, toRate])
-  useEffect(() => { setStatusBarOverride('light'); return () => setStatusBarOverride(null) }, [])
   const refresh = useCallback(() => Promise.all([reload(), reloadProducts(), reloadPopular(), reloadBanners(), loadRecent()]), [reload, reloadProducts, reloadPopular, reloadBanners, loadRecent])
 
   const counts = useMemo(() => {
@@ -169,6 +168,11 @@ export default function Home() {
   }, [products])
   const newest = useMemo(() => [...(products ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10), [products])
   const activeOrders = recent?.filter(o => !['delivered', 'cancelled'].includes(o.status)).length ?? 0
+  const activeOrder = recent?.find(o => !['delivered', 'cancelled'].includes(o.status)) ?? null
+  const trackStep = activeOrder ? STEP_OF[activeOrder.status] : 0
+  const heroImg = (popular?.[0] ?? newest[0])?.image_url ?? null
+  const productsRef = useRef<HTMLDivElement>(null)
+  const Arrow = dir === 'rtl' ? ArrowLeft : ArrowRight
 
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
@@ -182,45 +186,35 @@ export default function Home() {
 
   return (
     <PullToRefresh onRefresh={refresh}>
-      {/* ===== Hero ===== */}
-      <section className="relative overflow-hidden bg-ink pb-20 pt-[calc(var(--sat)+8px)] text-white">
-        <div className="pointer-events-none absolute -end-28 -top-28 size-80 rotate-45 rounded-[64px] opacity-30 blur-2xl sanad-stripe" />
-        <div className="pointer-events-none absolute -bottom-24 -start-24 size-64 rotate-12 rounded-[56px] bg-brand opacity-20 blur-3xl" />
-        <div className="page px-g relative">
-          <div className="flex min-h-[64px] items-center gap-3">
-            <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white p-1.5 shadow-lg">
-              <img src={assetUrl('brands/sanad-mark.png')} alt="Sanad" className="size-full object-contain" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-semibold text-white/60">{hour < 12 ? t('goodMorning') : t('goodEvening')} 👋</p>
-              <p className="truncate text-lg font-extrabold leading-tight">{name || t('welcome')}</p>
-            </div>
-            <Link to="/notifications" data-tour="bell" aria-label={t('notifications')} className="icon-btn relative bg-white/10 active:bg-white/20">
-              <Bell className="size-[22px]" />
-              {unread > 0 && <span key={unread} className="bump absolute end-1.5 top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-s-red px-1 text-[10px] font-black ring-2 ring-ink">{unread > 9 ? '9+' : unread}</span>}
-            </Link>
+      {/* ===== Top bar + search ===== */}
+      <section className="page px-g pt-[calc(var(--sat)+8px)]">
+        <div className="flex min-h-[64px] items-center gap-3">
+          <div className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white p-1.5 shadow-sm ring-1 ring-black/5">
+            <img src={assetUrl('brands/sanad-mark.png')} alt="Sanad" className="size-full object-contain" />
           </div>
-
-          <h1 className="mt-4 max-w-md text-[24px] font-black leading-[1.3] tracking-tight xs:text-[28px]">{t('heroTitle')}</h1>
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white/85">
-            <Sparkles className="size-3.5 text-s-yellow" />{t('officialDistributor')} · <span dir="ltr">Adan · FAB · Riyadh · Tools</span>
-          </p>
-
-          <div className="relative mt-5" data-tour="search">
-            <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
-            <input
-              type="search" enterKeyHint="search"
-              value={q} onChange={e => setQ(e.target.value)}
-              placeholder={t('searchPlaceholder')}
-              className="h-14 w-full rounded-2xl border-0 bg-white ps-12 pe-12 text-ink shadow-xl outline-none placeholder:text-gray-400 [&::-webkit-search-cancel-button]:hidden"
-            />
-            {q && <button aria-label="clear" onClick={() => setQ('')} className="absolute end-1 top-1/2 grid size-12 -translate-y-1/2 place-items-center text-gray-500"><X className="size-5" /></button>}
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-2">{hour < 12 ? t('goodMorning') : t('goodEvening')} 👋</p>
+            <p className="truncate text-lg font-black leading-tight">{name || t('welcome')}</p>
           </div>
+          <Link to="/notifications" data-tour="bell" aria-label={t('notifications')} className="icon-btn card relative">
+            <Bell className="size-[22px]" />
+            {unread > 0 && <span key={unread} className="bump absolute end-1.5 top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-s-red px-1 text-[10px] font-black text-white ring-2 ring-[var(--surface)]">{unread > 9 ? '9+' : unread}</span>}
+          </Link>
         </div>
-        <div className="absolute inset-x-0 bottom-0 h-1.5 sanad-stripe" />
+
+        <div className="relative mt-3" data-tour="search">
+          <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-gray-400" />
+          <input
+            type="search" enterKeyHint="search"
+            value={q} onChange={e => setQ(e.target.value)}
+            placeholder={t('searchPlaceholder')}
+            className="h-14 w-full rounded-2xl border-0 bg-[var(--surface)] ps-12 pe-12 text-[var(--text)] shadow-[0_6px_18px_rgba(11,18,32,.06)] outline-none ring-1 ring-[var(--border)] placeholder:text-gray-400 focus:ring-2 focus:ring-[#0284d6]/40 [&::-webkit-search-cancel-button]:hidden"
+          />
+          {q && <button aria-label="clear" onClick={() => setQ('')} className="absolute end-1 top-1/2 grid size-12 -translate-y-1/2 place-items-center text-gray-500"><X className="size-5" /></button>}
+        </div>
       </section>
 
-      <div className="page px-g relative -mt-12 space-y-7">
+      <div className="page px-g relative mt-5 space-y-7">
         {error && <ErrorBox message={error} onRetry={reload} />}
 
         {results ? (
@@ -264,12 +258,47 @@ export default function Home() {
               </section>
             )}
 
+            {/* ===== Hero card ===== */}
+            <section className="rise relative min-h-[204px] overflow-hidden rounded-[28px] bg-ink p-5 text-white shadow-lg dark:ring-1 dark:ring-white/10">
+              <div className="pointer-events-none absolute -end-24 -top-10 size-64 rotate-45 rounded-[60px] opacity-50 blur-2xl sanad-stripe" />
+              {heroImg && <img src={heroImg} alt="" className="pointer-events-none absolute bottom-3 end-2 h-[150px] w-[40%] object-contain drop-shadow-[0_18px_20px_rgba(0,0,0,.45)] sm:h-[170px]" />}
+              <div className="relative max-w-[60%]">
+                <p className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white/90">
+                  <span className="size-1.5 shrink-0 rounded-full bg-s-yellow" /><span className="truncate">{t('officialDistributor')}</span>
+                </p>
+                <h1 className="mt-3 text-[18px] font-black leading-[1.55] xs:text-[20px]">{t('heroTitle')}</h1>
+                <button type="button" onClick={() => productsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                  className="mt-3 inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white px-4 text-sm font-black text-ink shadow transition active:scale-95">
+                  {t('shopNow')}<Arrow className="size-4" />
+                </button>
+              </div>
+              <div className="absolute inset-x-0 bottom-0 h-1.5 sanad-stripe" />
+            </section>
+
+            {/* ===== Brands ===== */}
+            <section>
+              <SectionTitle title={t('brands')} />
+              <div className="grid max-w-2xl grid-cols-4 gap-2.5 sm:gap-4" data-tour="brands">
+                {!categories && [0, 1, 2, 3].map(i => <Skeleton key={i} className="aspect-square rounded-[22px]" />)}
+                {categories?.map((c, i) => (
+                  <Link key={c.id} to={`/c/${c.slug}`} className="rise group flex min-w-0 flex-col items-center gap-1 text-center" style={{ animationDelay: `${i * 60}ms` }}>
+                    <span className="relative grid aspect-square w-full place-items-center rounded-[22px] bg-white p-3 shadow-sm ring-1 ring-black/5 transition group-active:scale-95">
+                      <BrandLogo category={c} className="size-full !bg-transparent transition duration-500 group-hover:scale-105" />
+                      <span className="absolute bottom-2 h-[3px] w-5 rounded-full" style={{ background: c.accent }} />
+                    </span>
+                    <span className="mt-1 w-full truncate text-xs font-extrabold">{catName(c)}</span>
+                    <span className="w-full truncate text-[10.5px] font-semibold text-2">{counts[c.id] ?? 0} {t('products')}</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+
             {/* ===== Quick actions ===== */}
             <section className="grid grid-cols-3 gap-2 xs:gap-3" data-tour="quick">
               {[
                 { to: '/orders', icon: ReceiptText, label: t('myOrders'), badge: activeOrders, color: '#0284d6' },
                 { to: recent?.[0] ? `/orders/${recent[0].id}` : '/orders', icon: RotateCcw, label: t('quickReorder'), color: '#4fa62f' },
-                { to: '/notifications', icon: Bell, label: t('notifications'), badge: unread, color: '#f36f21' }
+                { to: '/support', icon: CircleHelp, label: t('quickAsk'), color: '#f36f21' }
               ].map(a => (
                 <Link key={a.label} to={a.to} className="rise card relative flex min-h-[92px] flex-col items-center justify-center gap-2 p-2 text-center active:scale-[.97] transition">
                   <span className="grid size-11 place-items-center rounded-2xl text-white shadow-md" style={{ background: a.color }}><a.icon className="size-5" /></span>
@@ -279,36 +308,38 @@ export default function Home() {
               ))}
             </section>
 
-            {/* ===== Brands ===== */}
-            <section>
-              <SectionTitle title={t('shopAll')} />
-              <div className="grid-brands" data-tour="brands">
-                {!categories && [0, 1, 2, 3].map(i => <Skeleton key={i} className="aspect-[4/5] rounded-[24px]" />)}
-                {categories?.map((c, i) => (
-                  <Link key={c.id} to={`/c/${c.slug}`} className="rise group card relative flex aspect-[4/5] max-h-72 w-full flex-col overflow-hidden rounded-[24px] transition active:scale-[.98]" style={{ animationDelay: `${i * 60}ms` }}>
-                    <div className="absolute inset-x-0 top-0 z-10 h-1.5" style={{ background: c.accent }} />
-                    <div className="flex min-h-0 flex-1 bg-white p-4"><BrandLogo category={c} className="min-h-0 flex-1 !bg-transparent transition duration-500 group-hover:scale-105" /></div>
-                    <div className="flex min-h-[60px] items-center gap-2 border-t border-theme px-3 py-2">
-                      <span className="size-2.5 shrink-0 rounded-full" style={{ background: c.accent }} />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-extrabold">{catName(c)}</p>
-                        <p className="truncate text-[11px] font-semibold text-2">{counts[c.id] ?? 0} {t('products')}</p>
-                      </div>
-                      <Chevron className="size-5 shrink-0 text-2" />
+            {/* ===== Active order tracking ===== */}
+            {activeOrder && (
+              <Link to={`/orders/${activeOrder.id}`} className="rise card block p-4 transition active:scale-[.99]">
+                <div className="flex items-center gap-3">
+                  <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-sky-50 text-[#0284d6] dark:bg-sky-500/15"><Truck className="size-6" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-extrabold">{t('orderLabel')} <span dir="ltr">#{activeOrder.order_no}</span></p>
+                    <p className="truncate text-xs text-2">{activeOrder.items_count} {t('items')} · <span dir="ltr">{money(activeOrder.total, lang)}</span></p>
+                  </div>
+                  <StatusBadge status={activeOrder.status} />
+                </div>
+                <div className="mt-4 grid grid-cols-4 gap-1.5">
+                  {TRACK_STEPS.map((s, i) => (
+                    <div key={s} className="min-w-0">
+                      <div className={cn('h-1.5 rounded-full transition-colors', i < trackStep ? 'bg-[#0284d6]' : 'bg-[var(--surface-3)]')} />
+                      <p className={cn('mt-1.5 truncate text-center text-[10.5px] font-bold', i < trackStep ? 'text-[#0284d6] dark:text-sky-400' : 'text-2')}>{t(`status_${s}` as never)}</p>
                     </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
+                  ))}
+                </div>
+              </Link>
+            )}
 
             {/* ===== Ads (admin-managed) ===== */}
             {banners && banners.length > 0 && <Banners items={banners} />}
 
             {/* ===== Newest / most popular (one row) ===== */}
-            <ProductStrip accentOf={accentOf} onOpen={setOpen} tabs={[
-              { key: 'new', label: t('newArrivals'), icon: <Sparkles className="size-4" />, items: newest },
-              { key: 'popular', label: t('popularTab'), icon: <Flame className="size-4" />, items: popular ?? [], ranked: true, empty: t('noSalesYet') }
+            <div ref={productsRef} className="scroll-mt-4">
+            <ProductStrip key={popular?.length ? "p" : "n"} accentOf={accentOf} onOpen={setOpen} tabs={[
+              ...(popular && popular.length ? [{ key: 'popular', label: t('popularTab'), icon: <Flame className="size-4" />, items: popular, ranked: true }] : []),
+              { key: 'new', label: t('newArrivals'), icon: <Sparkles className="size-4" />, items: newest }
             ]} />
+            </div>
 
             {/* ===== Recent orders ===== */}
             {recent && recent.length > 0 && (
@@ -329,14 +360,14 @@ export default function Home() {
               </section>
             )}
 
-            {/* ===== Help ===== */}
-            <Link to="/support" className="card flex min-h-[76px] items-center gap-3 p-4 transition active:scale-[.99]">
-              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-[#25D366] text-white shadow-md"><LifeBuoy className="size-6" /></span>
+            {/* ===== Ask an expert ===== */}
+            <Link to="/support" className="flex min-h-[76px] items-center gap-3 rounded-[24px] bg-gradient-to-br from-[#0b3c7d] to-[#0284d6] p-4 text-white shadow-lg transition active:scale-[.99]">
+              <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-white/15"><MessageCircle className="size-6" /></span>
               <div className="min-w-0 flex-1">
-                <p className="font-extrabold">{t('supportTitle')}</p>
-                <p className="line-clamp-2 text-xs text-2">{t('supportShort')}</p>
+                <p className="font-extrabold">{t('expertCardTitle')}</p>
+                <p className="line-clamp-2 text-xs text-white/80">{t('expertCardHint')}</p>
               </div>
-              <Chevron className="size-5 shrink-0 text-2" />
+              <span className="shrink-0 rounded-xl bg-white px-3 py-2 text-xs font-black text-[#0b3c7d]">{t('askNow')}</span>
             </Link>
 
             <footer className="flex flex-col items-center gap-1.5 pt-2 text-center text-xs font-semibold text-2">
