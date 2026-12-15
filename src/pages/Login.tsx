@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import CreditFooter from '../components/CreditFooter'
 import { AtSign, ChevronDown, Download, Eye, EyeOff, Gift, Globe, Home, Layers, Lock, LogIn, Mail, PackageCheck, Phone, Truck, UserPlus, UserRound } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { usePrefs } from '../context/PrefsContext'
@@ -304,7 +305,7 @@ export default function Login() {
             <span className="mx-2">·</span>
             <a href="./terms.html" target="_blank" rel="noreferrer" className="hover:underline">{t('termsTitle')}</a>
             <br />
-            <span dir="ltr">© 2026 Sanad Company · Created by <a href="https://wa.me/9647508418593" target="_blank" rel="noreferrer" className="font-extrabold text-[#25D366]">Saman</a></span>
+            <div className="mt-2"><CreditFooter /></div>
           </footer>
         </div>
       </main>
