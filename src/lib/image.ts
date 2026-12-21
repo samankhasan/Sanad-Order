@@ -110,11 +110,11 @@ export async function removeAvatarFile(url: string | null | undefined) {
 }
 
 /** A photo a member attaches to a message (a wall, a stain, a colour…): `avatars/<uid>/msg-<id>.webp`, ~180 KB, aspect kept. */
-export async function uploadMemberPhoto(file: Blob, uid: string) {
+export async function uploadMemberPhoto(file: Blob, uid: string, prefix: 'msg' | 'rev' = 'msg') {
   const bmp = await loadBitmap(file)
   const full = await encode(bmp, 1280, 180)
   bmp.close?.()
-  const path = `${uid}/msg-${crypto.randomUUID()}.webp`
+  const path = `${uid}/${prefix}-${crypto.randomUUID()}.webp`
   const { error } = await supabase.storage.from('avatars').upload(path, full, { contentType: 'image/webp', cacheControl: '31536000', upsert: false })
   if (error) throw error
   return supabase.storage.from('avatars').getPublicUrl(path).data.publicUrl
