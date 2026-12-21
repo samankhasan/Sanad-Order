@@ -123,7 +123,7 @@ export default function DriverAlerts({ waiting, online, onOpen, onNew }: { waiti
 
       {/* ringing */}
       {ring && (
-        <div className="fixed inset-x-0 bottom-[calc(var(--nav-h,64px)+var(--sab)+12px)] z-[70] px-4 md:bottom-6 md:start-auto md:end-6 md:w-96" role="alertdialog" aria-live="assertive">
+        <div className="fixed inset-x-0 bottom-[calc(var(--bottom-space,64px)+12px)] z-[70] px-4 md:bottom-6 md:start-auto md:end-6 md:w-96" role="alertdialog" aria-live="assertive">
           <div className="pop-in overflow-hidden rounded-3xl bg-blue-600 text-white shadow-2xl shadow-blue-600/40 ring-4 ring-blue-300/60">
             <div className="flex items-center gap-3 p-4">
               <span className="relative grid size-14 shrink-0 place-items-center rounded-2xl bg-white/15">

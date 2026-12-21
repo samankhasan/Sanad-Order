@@ -161,6 +161,7 @@ export interface ProductReview {
   avatar_url: string | null
   verified: boolean
   mine: boolean
+  photos: string[]
 }
 
 export interface RatingSummary { avg: number; total: number; s1: number; s2: number; s3: number; s4: number; s5: number }
