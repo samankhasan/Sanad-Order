@@ -47,6 +47,7 @@ export default function AdminLayout() {
     { key: 'people', label: t('grpPeople'), icon: Users, tabs: [
       { to: '/admin/customers', label: t('customers') },
       { to: '/admin/wholesale', label: t('wsShops'), badge: wsPending },
+      { to: '/admin/referrals', label: t('inviteFriends') },
       { to: '/admin/drivers', label: t('navDrivers') },
       { to: '/admin/support', label: t('messages') },
       { to: '/admin/challenges', label: t('challenges') },

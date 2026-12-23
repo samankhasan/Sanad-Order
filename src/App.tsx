@@ -17,6 +17,7 @@ import OrderDetail from './pages/OrderDetail'
 import Account from './pages/account/Account'
 import PersonalInfo from './pages/account/PersonalInfo'
 import Rewards from './pages/account/Rewards'
+const Invite = lazy(() => import('./pages/account/Invite'))
 import ChallengesPage from './pages/account/Challenges'
 import Settings from './pages/account/Settings'
 import AboutApp from './pages/account/AboutApp'
@@ -41,6 +42,7 @@ const AdminOrders = lazy(() => import('./pages/admin/AdminOrders'))
 const AdminProducts = lazy(() => import('./pages/admin/AdminProducts'))
 const AdminCustomers = lazy(() => import('./pages/admin/AdminCustomers'))
 const AdminWholesale = lazy(() => import('./pages/admin/AdminWholesale'))
+const AdminReferrals = lazy(() => import('./pages/admin/AdminReferrals'))
 const AdminNotify = lazy(() => import('./pages/admin/AdminNotify'))
 const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'))
 const AdminBanners = lazy(() => import('./pages/admin/AdminBanners'))
@@ -140,6 +142,7 @@ export default function App() {
             <Route path="account" element={<Account />} />
             <Route path="account/info" element={<PersonalInfo />} />
             <Route path="account/rewards" element={<Rewards />} />
+            <Route path="account/invite" element={<NotForDrivers><Invite /></NotForDrivers>} />
             <Route path="account/challenges" element={<ChallengesPage />} />
             <Route path="account/settings" element={<Settings />} />
             <Route path="account/about" element={<AboutApp />} />
@@ -160,6 +163,7 @@ export default function App() {
               <Route path="products" element={<AdminProducts />} />
               <Route path="customers" element={<AdminCustomers />} />
               <Route path="wholesale" element={<AdminOnly><AdminWholesale /></AdminOnly>} />
+              <Route path="referrals" element={<AdminOnly><AdminReferrals /></AdminOnly>} />
               <Route path="drivers" element={<AdminOnly><AdminDrivers /></AdminOnly>} />
               <Route path="delivery-fees" element={<AdminOnly><AdminDeliveryFees /></AdminOnly>} />
               <Route path="notify" element={<AdminOnly><AdminNotify /></AdminOnly>} />

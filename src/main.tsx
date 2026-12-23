@@ -3,6 +3,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import './index.css'
+import { captureReferral } from './lib/referral'
 import App from './App'
 import { PrefsProvider } from './context/PrefsContext'
 import { AuthProvider } from './context/AuthContext'
@@ -29,6 +30,7 @@ if (!('Capacitor' in window)) registerSW({
   }
 })
 
+captureReferral()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
