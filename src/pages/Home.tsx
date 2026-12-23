@@ -159,6 +159,16 @@ export default function Home() {
   function pushLater() { try { localStorage.setItem('so.pushAskLater', String(Date.now())) } catch { /* ignore */ } setAskPush(false) }
 
   const rateProduct = useMemo(() => products?.find(p => p.id === toRate) ?? null, [products, toRate])
+  // a recently delivered order (brought by a driver) whose delivery the member has not rated yet
+  const [rateOrder, setRateOrder] = useState<Order | null>(null)
+  useEffect(() => {
+    const o = recent?.find(x => x.status === 'delivered' && x.driver_id && Date.now() - new Date(x.updated_at).getTime() < 14 * 864e5)
+    if (!o) { setRateOrder(null); return }
+    let live = true
+    supabase.from('delivery_ratings').select('order_id').eq('order_id', o.id).maybeSingle()
+      .then(({ data }) => { if (live) setRateOrder(data ? null : o) })
+    return () => { live = false }
+  }, [recent])
   const refresh = useCallback(() => Promise.all([reload(), reloadProducts(), reloadPopular(), reloadBanners(), loadRecent()]), [reload, reloadProducts, reloadPopular, reloadBanners, loadRecent])
 
   const counts = useMemo(() => {
@@ -241,6 +251,18 @@ export default function Home() {
                 </div>
                 <Chevron className="size-5 shrink-0 text-2" />
               </button>
+            )}
+
+            {/* ===== Rate the delivery ===== */}
+            {!rateProduct && rateOrder && (
+              <Link to={`/orders/${rateOrder.id}`} className="rise card flex w-full items-center gap-3 p-3 ring-2 ring-sky-400/40 transition active:scale-[.99]">
+                <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-sky-50 text-[#0284d6] dark:bg-sky-500/15"><Truck className="size-7" /></span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-extrabold">{t('rateDelivery')}</p>
+                  <p className="truncate text-xs text-2">{t('orderLabel')} <span dir="ltr">#{rateOrder.order_no}</span> · <span className="font-bold text-amber-600 dark:text-amber-400" dir="ltr">★★★★★</span></p>
+                </div>
+                <Chevron className="size-5 shrink-0 text-2" />
+              </Link>
             )}
 
             {/* ===== Turn on notifications (website) ===== */}

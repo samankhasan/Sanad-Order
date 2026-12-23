@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { claimStoredReferral } from '../lib/referral'
 import { Bell, Bike, Globe, Home, ShoppingBag, UserRound, LayoutDashboard, WifiOff } from 'lucide-react'
 import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
@@ -18,7 +19,7 @@ const ROOTS = ['/', '/cart', '/account', '/admin', '/delivery', '/notifications'
 export default function AppShell() {
   const { t } = usePrefs()
   const { count } = useCart()
-  const { isStaff, isDriver } = useAuth()
+  const { isStaff, isDriver, session } = useAuth()
   const { unread } = useNotifications()
   // a driver's home is the delivery screen
   const home = isDriver ? '/delivery' : '/'
@@ -27,6 +28,8 @@ export default function AppShell() {
   const [online, setOnline] = useState(navigator.onLine)
 
   useEffect(() => { window.scrollTo(0, 0) }, [pathname])
+  // a friend's invite code from the opening link → link this member to the inviter
+  useEffect(() => { if (session) claimStoredReferral() }, [session])
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
     window.addEventListener('online', on); window.addEventListener('offline', off)
